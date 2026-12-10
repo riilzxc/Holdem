@@ -137,7 +137,7 @@ function draw(show){const f=(el,cs,h)=>{el.innerHTML='';cs.forEach(c=>el.appendC
 f($('ph'),ph);f($('bh'),bh,!show);f($('board'),board);$('pot').textContent=pot;$('pc').textContent=pc;$('bc').textContent=bc;
 $('pb').textContent=pB?'(베팅 '+pB+')':'';$('bb').textContent=bB?'(베팅 '+bB+')':'';
 const tc=bB-pB;$('call').textContent=tc>0?'콜 '+Math.min(tc,pc):'체크';
-['fold','call','raise','amt'].forEach(i=>$(i).disabled=!live);$('next').disabled=live;
+['fold','call','raise','amt'].forEach(i=>$(i).disabled=!live||wb);$('next').disabled=live;
 $('next').textContent=(pc<=0||bc<=0)?'크레딧 다시 받기':'다음 판'}
 function say(t){$('msg').textContent=t}
 function score5(h){const r=h.map(c=>c.r).sort((a,b)=>b-a),cnt={};r.forEach(x=>cnt[x]=(cnt[x]||0)+1);
@@ -155,7 +155,8 @@ return b||score5(cs)}
 const NAMES=['하이카드','원페어','투페어','트리플','스트레이트','플러시','풀하우스','포카드','스트레이트 플러시'];
 function strength(){if(!board.length){const[a,b]=bh;let s=(a.r+b.r)/28;if(a.r==b.r)s+=.4;if(a.s==b.s)s+=.05;return s}
 return best(bh.concat(board))[0]/4+Math.random()*.15}
-function newHand(){lastCat=-1;if(pc<=0||bc<=0){pc=1000;bc=1000}
+var wb=false;
+function newHand(){lastCat=-1;wb=false;if(pc<=0||bc<=0){pc=1000;bc=1000}
 deck=[];for(let s=0;s<4;s++)for(let r=2;r<15;r++)deck.push({r,s});
 for(let i=51;i>0;i--){const j=Math.random()*(i+1)|0;[deck[i],deck[j]]=[deck[j],deck[i]]}
 ph=[deck.pop(),deck.pop()];bh=[deck.pop(),deck.pop()];board=[];
@@ -164,18 +165,18 @@ pB=Math.min(SB,pc);bB=Math.min(BB,bc);pc-=pB;bc-=bB;pot=pB+bB;stage=0;botActed=f
 say('프리플롭. 내 차례입니다.');draw()}
 function pay(who,a){if(who=='p'){a=Math.min(a,pc);pc-=a;pB+=a}else{a=Math.min(a,bc);bc-=a;bB+=a}pot+=a}
 function fixUneven(){if(pB>bB&&bc==0){const d=pB-bB;pc+=d;pB-=d;pot-=d}if(bB>pB&&pc==0){const d=bB-pB;bc+=d;bB-=d;pot-=d}}
-function act(a){if(!live)return;const tc=bB-pB;
+function act(a){if(!live||wb)return;const tc=bB-pB;
 if(a=='fold'){end('b','폴드했습니다.');return}
 if(a=='call'){pay('p',tc);fixUneven();if(tc>0&&botActed){nextStreet();return}}
 if(a=='raise'){let r=Math.max(BB,+$('amt').value||BB);pay('p',tc+r);botActed=false}
-draw();setTimeout(bot,500)}
+wb=true;draw();setTimeout(bot,500)}
 function bot(){const tc=pB-bB,s=botS();botActed=true;
 if(tc>0){if(s<.35&&Math.random()<.6){end('p','컴퓨터가 폴드했습니다.');return}
-if(s>.75&&raises<2&&bc>tc&&pc>0){pay('b',tc+BB*2);raises++;say('컴퓨터가 레이즈했습니다.');draw();return}
+if(s>.75&&raises<2&&bc>tc&&pc>0){pay('b',tc+BB*2);raises++;wb=false;say('컴퓨터가 레이즈했습니다.');draw();return}
 pay('b',tc);fixUneven();say('컴퓨터가 콜했습니다.');draw();setTimeout(nextStreet,500);return}
-if(s>.6&&raises<2&&bc>0&&pc>0){pay('b',BB*2);raises++;say('컴퓨터가 베팅했습니다.');draw();return}
+if(s>.6&&raises<2&&bc>0&&pc>0){pay('b',BB*2);raises++;wb=false;say('컴퓨터가 베팅했습니다.');draw();return}
 say('컴퓨터가 체크했습니다.');draw();setTimeout(nextStreet,500)}
-function nextStreet(){pB=bB=0;botActed=false;raises=0;stage++;
+function nextStreet(){wb=false;pB=bB=0;botActed=false;raises=0;stage++;
 if(stage==1)board.push(deck.pop(),deck.pop(),deck.pop());else if(stage<=3)board.push(deck.pop());
 if(stage>3){showdown();return}
 if(pc==0||bc==0){draw();setTimeout(nextStreet,600);return}
@@ -183,7 +184,7 @@ say(['','플롭','턴','리버'][stage]+'. 내 차례입니다.');draw()}
 function showdown(){const a=best(ph.concat(board)),b=best(bh.concat(board)),c=cmp(a,b);lastCat=a[0];
 const t='나: '+NAMES[a[0]]+' / 컴퓨터: '+NAMES[b[0]]+'. ';
 if(c>0)end('p',t+'승리!',1);else if(c<0)end('b',t+'패배.',1);else{pc+=pot/2|0;bc+=pot-(pot/2|0);pot=0;live=false;say(t+'무승부.');draw(1)}}
-function end(w,t,show){if(w=='p')pc+=pot;if(me){if(w=='p')rankWin(DIFF+2,lastCat);else rankLose(DIFF+2)}else bc+=pot;const p=pot;pot=0;pB=bB=0;live=false;
+function end(w,t,show){wb=false;if(w=='p')pc+=pot;else bc+=pot;if(me){if(w=='p')rankWin(DIFF+2,lastCat);else rankLose(DIFF+2)}const p=pot;pot=0;pB=bB=0;live=false;
 say(t+' ('+(w=='p'?'+':'-')+p+')'+(pc<=0?' 크레딧이 바닥났습니다.':bc<=0?' 컴퓨터 파산!':''));draw(show)}
 $('fold').onclick=()=>act('fold');$('call').onclick=()=>act('call');$('raise').onclick=()=>act('raise');$('next').onclick=newHand;
 const RANKS=[['로열 플러시','A♥ K♥ Q♥ J♥ 10♥','같은 무늬 A-K-Q-J-10'],['스트레이트 플러시','9♠ 8♠ 7♠ 6♠ 5♠','같은 무늬 연속 5장'],['포카드','A♠ A♥ A♦ A♣ K♥','같은 숫자 4장'],['풀하우스','A♠ A♥ A♦ K♣ K♥','트리플 + 원페어'],['플러시','A♦ J♦ 8♦ 4♦ 2♦','같은 무늬 5장'],['스트레이트','10♣ 9♦ 8♠ 7♥ 6♣','연속된 숫자 5장 (무늬 무관)'],['트리플','Q♠ Q♥ Q♦ 7♣ 2♥','같은 숫자 3장'],['투페어','J♠ J♥ 4♦ 4♣ A♥','페어 2개'],['원페어','10♠ 10♥ K♦ 6♣ 3♥','같은 숫자 2장'],['하이카드','A♠ J♥ 8♦ 5♣ 2♥','아무 조합도 없을 때 가장 높은 카드']];
