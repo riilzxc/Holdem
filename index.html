@@ -202,8 +202,8 @@ $('ov').onclick=e=>{if(e.target.id=='ov')closeOv()};
 document.addEventListener('keydown',e=>{if(e.key=='Escape')closeOv()});
 newHand();
 /* ===== Supabase 설정: 본인 프로젝트 값으로 바꾸세요 ===== */
-const SUPABASE_URL='https://YOUR-PROJECT.supabase.co';
-const SUPABASE_ANON_KEY='YOUR-ANON-KEY';
+const SUPABASE_URL='https://ntadwsxiuvxnasnrducb.supabase.co';
+const SUPABASE_ANON_KEY='sb_publishable_4vYflhz6dFuaGCuEFChJ0Q_Dm6gqW_s';
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 let me=null,saved=null;
 const mail=id=>id.toLowerCase()+'@holdem.app';
