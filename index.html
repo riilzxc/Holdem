@@ -59,6 +59,15 @@ select{width:auto!important}
 .seats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:8px 0}
 .seat2{border:2px solid #b8893e55;border-radius:10px;padding:6px;font-size:.85rem}.seat2.turn{border-color:var(--rim);background:#0004}.seat2.out{opacity:.5}
 .seat2 .cards{min-height:50px}.seat2 .c{width:34px;height:48px;font-size:.85rem}
+.chatb{position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 62px);z-index:5;min-width:0}
+.chat{position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);width:min(340px,calc(100% - 20px));height:min(440px,70vh);background:var(--bg);border:2px solid var(--rim);border-radius:12px;z-index:8;display:flex;flex-direction:column}
+.chat[hidden]{display:none}
+.chtabs{display:flex;gap:4px;padding:6px}.chtabs button{min-width:0;padding:6px 10px;font-size:.85rem}.chtabs .on{background:var(--rim);color:var(--bg)}
+#chatX{margin-left:auto}
+.chlog{flex:1;overflow:auto;padding:6px 10px;font-size:.9rem;text-align:left}.chlog p{margin:4px 0;word-break:break-all}.chlog .mt{background:#b8893e44;border-radius:4px}.chlog b{color:var(--rim)}
+.chin{display:flex;gap:4px;padding:6px}.chin input{flex:1;width:auto}.chin button{min-width:0}
+.toast{position:fixed;top:calc(env(safe-area-inset-top,0px) + 58px);left:50%;transform:translateX(-50%);max-width:min(420px,calc(100% - 20px));background:#000c;border:1px solid var(--rim);border-radius:8px;padding:5px 12px;font-size:.85rem;z-index:7;pointer-events:none;opacity:0;transition:opacity .3s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toast.on{opacity:1}
 .bl{position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);z-index:5;min-width:0}
 </style></head><body>
 <div class="auth" id="auth"><div class="box"><h2>홀덤 테이블</h2>
@@ -68,6 +77,10 @@ select{width:auto!important}
 <div class="row"><button id="signup">회원가입</button><button id="login">로그인</button></div></div></div>
 <button class="bl" id="logout">로그아웃</button>
 <button class="bc" id="rankBtn">랭킹</button>
+<button class="chatb" id="chatBtn">채팅</button>
+<div class="toast" id="toast" role="status"></div>
+<div class="chat" id="chat" hidden><div class="chtabs"><button id="tabAll" class="on">전체</button><button id="tabRoom">방</button><button id="chatX" aria-label="채팅 닫기">✕</button></div>
+<div class="chlog" id="chlog" aria-live="polite"></div><div class="chin"><input id="chmsg" maxlength="200" placeholder="@아이디 로 멘션" aria-label="메시지"><button id="chsend">보내기</button></div></div>
 <button class="top tl" id="tutBtn">튜토리얼</button>
 <button class="top tr" id="ruleBtn">룰</button>
 <button class="top tc" id="menuBtn" aria-expanded="false">다른 게임</button>
@@ -256,6 +269,7 @@ let ch=null,myName='',lastBonus=null;
 function joinPresence(){if(ch)sb.removeChannel(ch);
   ch=sb.channel('online',{config:{presence:{key:me.id}}});
   ch.on('presence',{event:'sync'},()=>{if(isAdmin)renderOnline()})
+    .on('broadcast',{event:'chat'},({payload})=>chAdd('all',payload))
     .on('broadcast',{event:'admin-credits'},({payload})=>{if(me&&payload.id===me.id)applyC(payload.credits)})
     .subscribe(async st=>{if(st==='SUBSCRIBED')await ch.track({username:myName,credits:pc})})}
 function renderOnline(){const el=$('onl');if(!el||el.contains(document.activeElement))return;
@@ -300,13 +314,14 @@ function enterRoom(code,host,size){if(!me){lm('로그인이 필요합니다.');r
   G=host?{size,ps:[],board:[],pot:0,stage:-1,dealer:-1,turn:-1,cur:0,msg:'참가자를 기다리는 중',reveal:false}:null;
   rch=sb.channel('room-'+code,{config:{presence:{key:me.id},broadcast:{self:false}}});
   rch.on('presence',{event:'sync'},onSync)
+    .on('broadcast',{event:'chat'},({payload})=>chAdd('room',payload))
     .on('broadcast',{event:'state'},({payload})=>{if(!isHost){G=payload;hostSeen=true;orender()}})
     .on('broadcast',{event:'act'},({payload})=>{if(isHost)hact(payload.id,payload.a,payload.n)})
     .on('broadcast',{event:'kick'},({payload})=>{if(payload.id===me.id){leaveRoom();lm(payload.why)}})
     .subscribe(async st=>{if(st!=='SUBSCRIBED')return;await rch.track({name:myName,credits:pc,host});
       $('lobby').hidden=true;$('roomv').hidden=false;$('rcode').textContent=code;
       if(isHost)push();else setTimeout(()=>{if(!hostSeen&&roomCode===code){leaveRoom();lm('방을 찾을 수 없습니다.')}},5000)})}
-function leaveRoom(){if(rch){sb.removeChannel(rch);rch=null}roomCode=null;G=null;isHost=false;lastStack=null;
+function leaveRoom(){if(rch){sb.removeChannel(rch);rch=null}logs.room=[];if(!$('chat').hidden)chRender();roomCode=null;G=null;isHost=false;lastStack=null;
   $('lobby').hidden=false;$('roomv').hidden=true}
 function onSync(){const st=rch.presenceState(),ids=Object.keys(st);
   if(!isHost){if(ids.some(i=>st[i][0].host))hostSeen=true;else if(hostSeen){leaveRoom();lm('방장이 나가서 방이 닫혔습니다.')}return}
@@ -369,4 +384,24 @@ $('ostart').onclick=()=>{if(isHost)startHand()};
 $('ofold').onclick=()=>oact('fold');$('ocall').onclick=()=>oact('call');$('oraise').onclick=()=>oact('raise');
 TUTS.online=[['온라인 홀덤','다른 사람과 실시간으로 홀덤을 칩니다. 내 크레딧이 그대로 칩이 돼요.'],['방 만들기','인원(2~6인)을 고르고 방 만들기를 누르면 5자리 방 코드가 나옵니다. 친구에게 코드를 알려주세요.'],['입장','방 코드를 입력하고 입장을 누르세요. 게임 중에 들어오면 다음 판부터 참여합니다.'],['진행','방장이 시작을 누르면 시작되고, 이후 판은 6초 뒤 자동으로 이어집니다. 내 차례에만 버튼이 켜져요.']];
 RULESG.online='<h2>온라인 홀덤 룰</h2><ol><li>블라인드 10/20, 딜러 버튼은 매 판 시계 방향으로 이동합니다.</li><li>룰과 족보는 일반 홀덤과 같습니다.</li><li>올인 시 사이드 팟이 나뉩니다.</li><li>방장이 나가면 방이 닫힙니다.</li><li>게임 중 나가면 그 판에 건 크레딧은 잃습니다.</li></ol>'+CL;
+
+/* ===== 채팅 + 멘션 알림 ===== */
+const logs={all:[],room:[]};let ctab='all',unread=0;
+let tt;function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),4000)}
+const MRE=/@([a-zA-Z0-9._]{3,20})/g;
+function chRender(){const el=$('chlog');
+  el.innerHTML=logs[ctab].map(m=>'<p class="'+(m.mt?'mt':'')+'"><b>'+esc(m.name)+'</b> '+esc(m.text).replace(MRE,'<b>@$1</b>')+'</p>').join('')||
+    '<p style="opacity:.6">'+(ctab=='room'&&!rch?'온라인 홀덤 방에 들어가면 방 사람끼리만 채팅할 수 있어요.':'아직 메시지가 없어요.')+'</p>';
+  el.scrollTop=el.scrollHeight;$('tabAll').classList.toggle('on',ctab=='all');$('tabRoom').classList.toggle('on',ctab=='room')}
+function chAdd(kind,m){m={name:String(m.name||''),text:String(m.text||'').slice(0,200)};
+  m.mt=!!myName&&[...m.text.matchAll(MRE)].some(x=>x[1].toLowerCase()===myName.toLowerCase());
+  if(m.mt&&m.name!==myName)toast('💬 '+m.name+': '+m.text);
+  logs[kind].push(m);if(logs[kind].length>100)logs[kind].shift();
+  if($('chat').hidden||ctab!=kind){unread++;$('chatBtn').textContent='채팅 ('+unread+')'}else chRender()}
+async function chSend(){const text=$('chmsg').value.trim(),c=ctab=='room'?rch:ch;if(!text||!me||!c)return;
+  const m={name:myName,text};c.send({type:'broadcast',event:'chat',payload:m});$('chmsg').value='';chAdd(ctab,m);}
+$('chatBtn').onclick=()=>{$('chat').hidden=false;unread=0;$('chatBtn').textContent='채팅';chRender();$('chmsg').focus()};
+$('chatX').onclick=()=>{$('chat').hidden=true};
+$('tabAll').onclick=()=>{ctab='all';chRender()};$('tabRoom').onclick=()=>{ctab='room';chRender()};
+$('chsend').onclick=chSend;$('chmsg').onkeydown=e=>{if(e.key=='Enter'&&!e.isComposing)chSend()};
 </script></body></html>
