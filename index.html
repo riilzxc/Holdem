@@ -118,7 +118,7 @@ select{width:auto!important}
 <div class="msg" id="wmsg"></div></div>
 <div class="table game" id="g-rank"><h1>랭크 홀덤</h1><div class="big" id="rbadge"></div><div class="pot" id="rinfo"></div>
 <div class="bar"><div id="rbar"></div></div><div class="msg" id="qmsg">대기열에 등록하면 접속 중인 사람과 랜덤으로 매칭돼요.</div>
-<div class="ctl"><button id="qbtn2">대기열 등록</button></div></div>
+<div class="ctl" id="qsizes" style="margin:8px 0"></div><div class="ctl"><button id="qbtn2">대기열 등록</button></div></div>
 <div class="table game" id="g-online"><h1>온라인 홀덤</h1><div class="name">크레딧 <span class="cr pcv"></span></div>
 <div id="lobby"><div class="ctl" style="margin:12px 0"><select id="osize" aria-label="방 인원"><option value="6">6인</option><option value="5">5인</option><option value="4">4인</option><option value="3">3인</option><option value="2">2인</option></select><button id="ocreate">방 만들기</button></div>
 <div class="ctl"><input id="ocode" placeholder="방 코드" maxlength="5" style="width:120px;text-transform:uppercase" aria-label="방 코드"><button id="ojoin">입장</button></div></div>
@@ -155,7 +155,7 @@ return b||score5(cs)}
 const NAMES=['하이카드','원페어','투페어','트리플','스트레이트','플러시','풀하우스','포카드','스트레이트 플러시'];
 function strength(){if(!board.length){const[a,b]=bh;let s=(a.r+b.r)/28;if(a.r==b.r)s+=.4;if(a.s==b.s)s+=.05;return s}
 return best(bh.concat(board))[0]/4+Math.random()*.15}
-function newHand(){if(pc<=0||bc<=0){pc=1000;bc=1000}
+function newHand(){lastCat=-1;if(pc<=0||bc<=0){pc=1000;bc=1000}
 deck=[];for(let s=0;s<4;s++)for(let r=2;r<15;r++)deck.push({r,s});
 for(let i=51;i>0;i--){const j=Math.random()*(i+1)|0;[deck[i],deck[j]]=[deck[j],deck[i]]}
 ph=[deck.pop(),deck.pop()];bh=[deck.pop(),deck.pop()];board=[];
@@ -180,10 +180,10 @@ if(stage==1)board.push(deck.pop(),deck.pop(),deck.pop());else if(stage<=3)board.
 if(stage>3){showdown();return}
 if(pc==0||bc==0){draw();setTimeout(nextStreet,600);return}
 say(['','플롭','턴','리버'][stage]+'. 내 차례입니다.');draw()}
-function showdown(){const a=best(ph.concat(board)),b=best(bh.concat(board)),c=cmp(a,b);
+function showdown(){const a=best(ph.concat(board)),b=best(bh.concat(board)),c=cmp(a,b);lastCat=a[0];
 const t='나: '+NAMES[a[0]]+' / 컴퓨터: '+NAMES[b[0]]+'. ';
 if(c>0)end('p',t+'승리!',1);else if(c<0)end('b',t+'패배.',1);else{pc+=pot/2|0;bc+=pot-(pot/2|0);pot=0;live=false;say(t+'무승부.');draw(1)}}
-function end(w,t,show){if(w=='p')pc+=pot;if(w=='p'&&me)rankWin(DIFF+2);else bc+=pot;const p=pot;pot=0;pB=bB=0;live=false;
+function end(w,t,show){if(w=='p')pc+=pot;if(me){if(w=='p')rankWin(DIFF+2,lastCat);else rankLose(DIFF+2)}else bc+=pot;const p=pot;pot=0;pB=bB=0;live=false;
 say(t+' ('+(w=='p'?'+':'-')+p+')'+(pc<=0?' 크레딧이 바닥났습니다.':bc<=0?' 컴퓨터 파산!':''));draw(show)}
 $('fold').onclick=()=>act('fold');$('call').onclick=()=>act('call');$('raise').onclick=()=>act('raise');$('next').onclick=newHand;
 const RANKS=[['로열 플러시','A♥ K♥ Q♥ J♥ 10♥','같은 무늬 A-K-Q-J-10'],['스트레이트 플러시','9♠ 8♠ 7♠ 6♠ 5♠','같은 무늬 연속 5장'],['포카드','A♠ A♥ A♦ A♣ K♥','같은 숫자 4장'],['풀하우스','A♠ A♥ A♦ K♣ K♥','트리플 + 원페어'],['플러시','A♦ J♦ 8♦ 4♦ 2♦','같은 무늬 5장'],['스트레이트','10♣ 9♦ 8♠ 7♥ 6♣','연속된 숫자 5장 (무늬 무관)'],['트리플','Q♠ Q♥ Q♦ 7♣ 2♥','같은 숫자 3장'],['투페어','J♠ J♥ 4♦ 4♣ A♥','페어 2개'],['원페어','10♠ 10♥ K♦ 6♣ 3♥','같은 숫자 2장'],['하이카드','A♠ J♥ 8♦ 5♣ 2♥','아무 조합도 없을 때 가장 높은 카드']];
@@ -348,7 +348,7 @@ function startHand(){G.ps=G.ps.filter(p=>!p.gone);const live=G.ps.filter(p=>p.st
   const d=[];for(let s=0;s<4;s++)for(let r=2;r<15;r++)d.push({r,s});
   for(let i=51;i>0;i--){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}
   Object.assign(G,{deck:d,board:[],pot:0,stage:0,reveal:false,cur:0,winners:[],hand:(G.hand||0)+1});
-  G.ps.forEach(p=>{p.bet=0;p.tot=0;p.acted=false;p.allin=false;p.folded=p.stack<=0;p.cards=p.folded?[]:[d.pop(),d.pop()]});
+  G.ps.forEach(p=>{p.bet=0;p.tot=0;p.sc=null;p.acted=false;p.allin=false;p.folded=p.stack<=0;p.cards=p.folded?[]:[d.pop(),d.pop()]});
   const nl=i=>{do i=nx(i);while(G.ps[i].folded);return i};
   G.dealer=nl((G.dealer<0?G.ps.length-1:G.dealer)%G.ps.length);
   const sbi=live.length==2?G.dealer:nl(G.dealer),bbi=nl(sbi);
@@ -385,7 +385,9 @@ function orender(){if(!G||!me)return;const mine=G.ps.find(p=>p.id===me.id),play=
   $('omsg').textContent=(G.msg||'')+(my?' · 내 차례!':'');$('ocall').textContent=tc>0?'콜 '+Math.min(tc,mine.stack):'체크';
   ['ofold','ocall','oraise','oamt'].forEach(i=>$(i).disabled=!my);$('ostart').hidden=!isHost;$('ostart').disabled=play;
   if(mine){if(lastStack!==null&&mine.stack!==lastStack){pc=Math.max(0,pc+mine.stack-lastStack);syncC()}lastStack=mine.stack}
-  if(G.stage==9&&G.winners&&G.winners.includes(me.id)&&G.hand!==credH){credH=G.hand;rankWin(Math.max(0,...G.ps.filter(p=>p.id!==me.id&&p.cards.length).map(p=>tierOf(p.ril||0,p.id))))}}
+  if(G.stage==9&&G.winners&&mine&&mine.cards.length&&G.hand!==credH){credH=G.hand;
+    if(G.winners.includes(me.id))rankWin(Math.max(0,...G.ps.filter(p=>p.id!==me.id&&p.cards.length).map(p=>tierOf(p.ril||0,p.id))),mine.sc?mine.sc[0]:-1);
+    else rankLose(Math.max(0,...G.ps.filter(p=>G.winners.includes(p.id)).map(p=>tierOf(p.ril||0,p.id))))}}
 $('ocreate').onclick=()=>enterRoom(mkCode(),true,+$('osize').value);
 $('ojoin').onclick=()=>{const c=$('ocode').value.trim().toUpperCase();if(c.length!=5){lm('5자리 방 코드를 입력하세요.');return}enterRoom(c,false)};
 $('oleave').onclick=()=>{leaveRoom();lm('방에서 나왔습니다.')};
@@ -443,26 +445,32 @@ function rdraw(){if(!me)return;const t=tierOf(ril,me.id);$('rbadge').innerHTML=e
   $('rinfo').textContent=TN[t]+' · '+ril+' ril'+(t<4?' · 다음 티어까지 '+(1000-ril%1000):t==4?' · 상위 3명은 보이드':'');
   $('rbar').style.width=(t>=4?100:ril%1000/10)+'%'}
 async function loadTop(){const {data}=await sb.from('profiles').select('id').gte('ril',4000).order('ril',{ascending:false}).limit(3);top3=(data||[]).map(x=>x.id);rdraw()}
-function rankWin(opp){if(!me)return;const my=tierOf(ril,me.id);let g=1+(Math.random()*10|0);if(opp>my)g+=(opp-my)*5;ril+=g;
-  toast('🏆 승리 +'+g+' ril · '+TN[tierOf(ril,me.id)]);rdraw();sb.from('profiles').update({ril}).eq('id',me.id).then(loadTop)}
+var lastCat=-1;const HB=[0,2,4,6,8,10,13,17,25];
+function rankWin(opp,cat=-1){if(!me)return;const my=tierOf(ril,me.id);let g=1+(Math.random()*10|0)+(cat>=0?HB[cat]:0);if(opp>my)g+=(opp-my)*5;ril+=g;
+  toast('🏆 '+(cat>=0?NAMES[cat]+' 승리':'승리')+' +'+g+' ril · '+TN[tierOf(ril,me.id)]);rdraw();sb.from('profiles').update({ril}).eq('id',me.id).then(loadTop)}
+function rankLose(opp){if(!me)return;const my=tierOf(ril,me.id);let g=1+(Math.random()*10|0);if(opp<my)g+=(my-opp)*5;const old=ril;ril=Math.max(0,ril-g);
+  toast('💔 패배 -'+(old-ril)+' ril · '+TN[tierOf(ril,me.id)]);rdraw();sb.from('profiles').update({ril}).eq('id',me.id).then(loadTop)}
 /* ===== 랭크 대기열 ===== */
 let qch=null,qTimer=null;
 function qJoin(){if(!me||qch)return;if(rch){$('qmsg').textContent='먼저 온라인 홀덤 방에서 나오세요.';return}
   if(pc<=0){$('qmsg').textContent='크레딧이 없습니다. 돈 벌기에서 벌어오세요.';return}
-  qch=sb.channel('rank-queue',{config:{presence:{key:me.id}}});
+  qch=sb.channel('rank-queue-'+qSize,{config:{presence:{key:me.id}}});
   qch.on('presence',{event:'sync'},qSync).on('broadcast',{event:'match'},({payload})=>{if(payload.ids.includes(me.id))qGo(payload.code,false)})
     .subscribe(async st=>{if(st==='SUBSCRIBED')await qch.track({name:myName,ril,t:Date.now()})});
   $('qbtn2').textContent='대기열 취소';$('qmsg').textContent='상대를 찾는 중…'}
 function qLeave(){if(qch){sb.removeChannel(qch);qch=null}clearTimeout(qTimer);qTimer=null;$('qbtn2').textContent='대기열 등록'}
 function qSync(){if(!qch)return;const st=qch.presenceState(),ids=Object.keys(st).sort((a,b)=>(st[a][0].t-st[b][0].t)||(a<b?-1:1));
-  $('qmsg').textContent='대기 중 '+ids.length+'명 · 상대를 찾는 중…';
-  if(ids[0]!==me.id||ids.length<2){clearTimeout(qTimer);qTimer=null;return}
-  if(!qTimer)qTimer=setTimeout(()=>{qTimer=null;if(!qch)return;const all=Object.keys(qch.presenceState());if(all.length<2)return;
-    const ids2=[me.id,...all.filter(i=>i!==me.id).sort(()=>Math.random()-.5).slice(0,5)],code=mkCode();
-    qch.send({type:'broadcast',event:'match',payload:{code,ids:ids2}});qGo(code,true,ids2.length)},4000)}
+  $('qmsg').textContent=qSize+'인 대기열 '+Math.min(ids.length,qSize)+'/'+qSize+'명 · 상대를 찾는 중…';
+  if(ids[0]!==me.id||ids.length<qSize){clearTimeout(qTimer);qTimer=null;return}
+  if(!qTimer)qTimer=setTimeout(()=>{qTimer=null;if(!qch)return;const all=Object.keys(qch.presenceState());if(all.length<qSize)return;
+    const ids2=[me.id,...all.filter(i=>i!==me.id).sort(()=>Math.random()-.5).slice(0,qSize-1)],code=mkCode();
+    qch.send({type:'broadcast',event:'match',payload:{code,ids:ids2}});qGo(code,true,qSize)},1500)}
+let qSize=2;
+function qsdraw(){$('qsizes').innerHTML=[2,3,4,5,6].map(n=>'<button onclick="setQS('+n+')" class="'+(n==qSize?'sel':'')+'" style="min-width:0;padding:6px 12px">'+n+'인</button>').join('')}
+function setQS(n){if(qch){$('qmsg').textContent='대기열을 취소한 뒤 인원을 바꿔주세요.';return}qSize=n;qsdraw()}
 function qGo(code,host,n){qLeave();$('qmsg').textContent='매칭 완료!';go('online');enterRoom(code,host,host?n:6,true,n)}
 $('qbtn2').onclick=()=>{if(qch){qLeave();$('qmsg').textContent='대기열에서 나왔어요.'}else qJoin()};
-TUTS.rank=[['랭크 홀덤','대기열에 등록하면 지금 접속 중인 사람과 랜덤으로 매칭돼 바로 게임이 시작돼요.'],['ril 점수','컴퓨터전, 방 게임, 랭크전에서 한 판 이길 때마다 1~10 ril을 얻어요. 나보다 높은 티어를 이기면 더 많이 얻어요.'],['티어','1000 ril마다 한 티어씩 올라가요. 브론즈 → 실버 → 골드 → 플래티넘 → 마스터, 마스터 중 상위 3명은 보이드예요.']];
-RULESG.rank='<h2>랭크 룰</h2><ol><li>승리 1판당 1~10 ril, 상대가 나보다 높은 티어면 한 티어 차이마다 +5 ril</li><li>브론즈 0 · 실버 1000 · 골드 2000 · 플래티넘 3000 · 마스터 4000 ril</li><li>보이드: 4000 ril 이상 중 상위 3명</li><li>컴퓨터 난이도별 티어: 골드 · 플래티넘 · 마스터 · VIP(보이드)</li><li>대기열에서 2~6명이 4초 안에 모이면 매칭되며, 판 규칙은 온라인 홀덤과 같습니다.</li></ol>'+CL;
-ddraw();
+TUTS.rank=[['랭크 홀덤','2~6인 중 원하는 방 인원을 고르고 대기열에 등록하면, 그 인원이 모이는 즉시 랜덤 매칭돼 게임이 시작돼요.'],['ril 점수','컴퓨터전, 방 게임, 랭크전에서 한 판 이기면 1~10 ril을 얻고, 지면 1~10 ril을 잃어요(0 아래로는 안 내려가요). 높은 족보로 이기거나 나보다 높은 티어를 이기면 더 많이 얻어요.'],['티어','1000 ril마다 한 티어씩 올라가요. 브론즈 → 실버 → 골드 → 플래티넘 → 마스터, 마스터 중 상위 3명은 보이드예요.']];
+RULESG.rank='<h2>랭크 룰</h2><ol><li>승리: 1~10 ril + 족보 보너스, 상대가 나보다 높은 티어면 한 티어 차이마다 +5</li><li>족보 보너스(쇼다운 승리): 원페어 +2 · 투페어 +4 · 트리플 +6 · 스트레이트 +8 · 플러시 +10 · 풀하우스 +13 · 포카드 +17 · 스트레이트 플러시 +25</li><li>패배: 1~10 ril 감점, 나보다 낮은 티어에게 지면 한 티어 차이마다 -5 추가. 0 아래로는 내려가지 않으며 티어가 강등될 수 있습니다.</li><li>브론즈 0 · 실버 1000 · 골드 2000 · 플래티넘 3000 · 마스터 4000 ril</li><li>보이드: 4000 ril 이상 중 상위 3명</li><li>컴퓨터 난이도별 티어: 골드 · 플래티넘 · 마스터 · VIP(보이드)</li><li>대기열에서 2~6인 중 방 인원을 고르면, 그 인원이 모였을 때 매칭되며 판 규칙은 온라인 홀덤과 같습니다.</li></ol>'+CL;
+ddraw();qsdraw();
 </script></body></html>
