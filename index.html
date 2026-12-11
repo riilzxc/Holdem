@@ -31,7 +31,9 @@ input,select{font:inherit;width:90px;padding:8px;border-radius:8px;border:2px so
 .top{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:5;min-width:0}
 .tl{left:10px}.tr{right:10px}.tc{left:50%;transform:translateX(-50%)}
 .menu{position:fixed;top:calc(env(safe-area-inset-top,0px) + 58px);left:50%;transform:translateX(-50%);display:none;flex-direction:column;gap:6px;z-index:6;background:var(--bg);border:2px solid var(--rim);border-radius:10px;padding:8px}
-.menu.on{display:flex}
+.menu.on{display:grid}
+.menu{grid-template-columns:1fr 1fr;width:min(420px,calc(100% - 20px));max-height:calc(100vh - 140px);overflow-y:auto}.menu button{min-width:0;padding:10px 8px}
+.cv{width:100%;max-width:360px;display:block;margin:6px auto;background:#14070a;border-radius:10px;touch-action:none;user-select:none;-webkit-user-select:none}
 .game{display:none;margin-top:52px}.game.on{display:block}
 .big{font-size:3.4rem;margin:10px 0;min-height:1.3em}
 select{width:auto!important}
@@ -105,7 +107,7 @@ select{width:auto!important}
 <button class="top tl" id="tutBtn">튜토리얼</button>
 <button class="top tr" id="ruleBtn">룰</button>
 <button class="top tc" id="menuBtn" aria-expanded="false">다른 게임</button>
-<div class="menu" id="menu"><button data-g="holdem">텍사스 홀덤</button><button data-g="casino">카지노 룰렛</button><button data-g="sword">검 강화하기</button><button data-g="work">돈 벌기</button><button data-g="online">온라인 홀덤</button><button data-g="rank">랭크 홀덤</button><button data-g="omok">오목</button><button data-g="roulette">러시안 룰렛</button><button data-g="onecard">원카드</button><button data-g="chess">체스</button><button data-g="stock">가상 주식</button></div>
+<div class="menu" id="menu"><button data-g="holdem">텍사스 홀덤</button><button data-g="casino">카지노 룰렛</button><button data-g="sword">검 강화하기</button><button data-g="work">돈 벌기</button><button data-g="online">온라인 홀덤</button><button data-g="rank">랭크 홀덤</button><button data-g="omok">오목</button><button data-g="roulette">러시안 룰렛</button><button data-g="onecard">원카드</button><button data-g="chess">체스</button><button data-g="stock">가상 주식</button><button data-g="td">타워 디펜스</button><button data-g="rhythm">리듬 라인</button><button data-g="orbit">궤도 리듬</button></div>
 <button class="br" id="admBtn">관리자 로그인</button>
 <div class="ov" id="ov" role="dialog" aria-modal="true"><div class="box" id="box"></div></div>
 <div class="table game on" id="g-holdem">
@@ -823,4 +825,115 @@ document.querySelector('[data-g="stock"]').addEventListener('click',spf);
 TUTS.stock=[['가상 주식','실제 한국·미국 주식 시세로 크레딧을 걸고 사고팔아요. 100원 = 1크레딧이에요.'],['검색','회사 이름이나 종목 코드로 검색하고, 종목을 눌러 현재가를 확인하세요.'],['랭킹','팔아서 실현한 수익이 랭킹 보드의 주식 수익 탭에 올라가요.']];
 RULESG.stock='<h2>가상 주식 룰</h2><ol><li>한국 주식은 네이버 증권, 미국 주식은 야후 파이낸스 시세에 실시간 원/달러 환율을 적용합니다(장 마감 시 마지막 가격). 100원 = 1크레딧</li><li>1주 단위로 거래하며, 매수는 올림·매도는 내림으로 크레딧을 계산합니다.</li><li>실현 손익 = 판 금액 − 평균 매입가 기준 원가</li><li>주식 수익 랭킹은 실현 손익 기준입니다.</li></ol>'+CL;
 sdraw();
+
+/* ===== 1인 게임 공통 ===== */
+function spsec(g,title,ctl){return '<div class="table game" id="g-'+g+'"><h1>'+title+'</h1><div class="name" id="rk-'+g+'"></div><div class="ctl" id="df-'+g+'" style="margin:8px 0"></div>'+
+  '<canvas id="cv-'+g+'" class="cv" width="360" height="520" aria-label="'+title+' 게임 화면"></canvas><div class="msg" id="m-'+g+'"></div><div class="ctl">'+ctl+'</div></div>'}
+function spResult(g,lvl,win,bonus,label){if(!me)return;if(win)rankWin2(g,lvl+2,bonus,label);else rankLose2(g,lvl+2)}
+const vis=g=>$('g-'+g).classList.contains('on');
+let actx=null;function ac(){if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();if(actx.state=='suspended')actx.resume();return actx}
+function mgain(){const a=ac(),g=a.createGain();g.connect(a.destination);return g}
+function beep(dst,t,f,d,type,vol){const a=ac(),o=a.createOscillator(),g=a.createGain();o.type=type||'sine';o.frequency.value=f;
+  g.gain.setValueAtTime(vol||.15,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(dst);o.start(t);o.stop(t+d+.02)}
+function cxy(e,cv){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*360,(e.clientY-r.top)/r.height*520]}
+/* ===== 타워 디펜스 ===== */
+const TDW=[[0,1],[7,1],[7,4],[1,4],[1,7],[7,7],[7,10],[4,10],[4,12]],tdPx=([x,y])=>[x*40+20,y*40+20];let TD=null;
+function tdStart(){if(!me)return;const path=new Set();
+  for(let k=0;k<TDW.length-1;k++){let[x,y]=TDW[k];const[x2,y2]=TDW[k+1];while(x!=x2||y!=y2){path.add(x+','+y);x+=Math.sign(x2-x);y+=Math.sign(y2-y)}path.add(x2+','+y2)}
+  const L=DF.td;TD={L,path,tw:{},en:[],shots:[],gold:120,lives:[12,10,8,6][L],wave:0,left:0,spawn:0,waveOn:false,leak:0,run:true,last:performance.now()};
+  $('m-td').textContent='빈 칸을 눌러 타워(50골드)를 세우고, 타워를 누르면 업그레이드해요. 준비되면 다음 웨이브!';requestAnimationFrame(tdLoop)}
+function tdWave(){const T=TD;if(!T||!T.run||T.waveOn||T.wave>=10)return;T.wave++;T.waveOn=true;T.left=6+T.wave*2;T.spawn=0}
+function tdLoop(now){const T=TD;if(!T||!T.run)return;if(!vis('td')){T.run=false;$('m-td').textContent='중단됐어요.';return}
+  const dt=Math.min(.05,(now-T.last)/1000),L=T.L;T.last=now;
+  if(T.waveOn&&T.left>0&&(T.spawn-=dt)<=0){T.spawn=.8;T.left--;const hp=(20+T.wave*14)*[.8,1,1.3,1.7][L];T.en.push({seg:0,p:tdPx(TDW[0]),hp,max:hp,sp:(38+T.wave*2)*[.9,1,1.1,1.25][L]})}
+  for(const e of T.en){let mv=e.sp*dt;while(mv>0&&e.seg<TDW.length-1){const tg=tdPx(TDW[e.seg+1]),dx=tg[0]-e.p[0],dy=tg[1]-e.p[1],d=Math.hypot(dx,dy);
+      if(d<=mv){e.p=tg;e.seg++;mv-=d}else{e.p=[e.p[0]+dx/d*mv,e.p[1]+dy/d*mv];mv=0}}
+    if(e.seg>=TDW.length-1&&!e.dead){e.dead=1;T.lives--;T.leak++}}
+  for(const k in T.tw){const t=T.tw[k];if((t.cd-=dt)>0)continue;const c=tdPx(k.split(',').map(Number)),r=80+t.l*15;let b=null;
+    for(const e of T.en)if(!e.dead&&Math.hypot(e.p[0]-c[0],e.p[1]-c[1])<=r&&(!b||e.seg>b.seg))b=e;
+    if(b){b.hp-=8+t.l*7;t.cd=.6;T.shots.push({a:c,b:b.p.slice(),t:.08});if(b.hp<=0){b.dead=1;T.gold+=7}}}
+  T.en=T.en.filter(e=>!e.dead);T.shots=T.shots.filter(x=>(x.t-=dt)>0);
+  if(T.lives<=0)return tdEnd(false);
+  if(T.waveOn&&!T.left&&!T.en.length){T.waveOn=false;T.gold+=20+T.wave*3;if(T.wave>=10)return tdEnd(true)}
+  tdDraw();requestAnimationFrame(tdLoop)}
+function tdDraw(){const T=TD,c=$('cv-td').getContext('2d');c.fillStyle='#1d2a17';c.fillRect(0,0,360,520);c.fillStyle='#8a6a3a';
+  T.path.forEach(k=>{const[x,y]=k.split(',').map(Number);c.fillRect(x*40,y*40,40,40)});c.textAlign='center';
+  for(const k in T.tw){const[x,y]=k.split(',').map(Number),l=T.tw[k].l;c.fillStyle=['#9aa6b4','#4f9be6','#e0a82e','#c0304a','#7a3cff'][l-1];
+    c.beginPath();c.arc(x*40+20,y*40+20,10+l*1.5,0,7);c.fill();c.fillStyle='#fff';c.font='bold 12px sans-serif';c.fillText(l,x*40+20,y*40+24)}
+  for(const e of T.en){c.fillStyle='#e0473c';c.beginPath();c.arc(e.p[0],e.p[1],9,0,7);c.fill();c.fillStyle='#000';c.fillRect(e.p[0]-12,e.p[1]-17,24,4);c.fillStyle='#3fa34d';c.fillRect(e.p[0]-12,e.p[1]-17,24*Math.max(0,e.hp)/e.max,4)}
+  c.strokeStyle='#ffd66b';c.lineWidth=2;T.shots.forEach(x=>{c.beginPath();c.moveTo(x.a[0],x.a[1]);c.lineTo(x.b[0],x.b[1]);c.stroke()});
+  c.fillStyle='#f3e6cf';c.font='14px sans-serif';c.textAlign='left';c.fillText('웨이브 '+T.wave+'/10   골드 '+T.gold+'   목숨 '+T.lives,8,24)}
+function tdEnd(win){const T=TD;T.run=false;tdDraw();$('m-td').textContent=win?'클리어!':'목숨을 모두 잃었어요.';
+  spResult('td',T.L,win,Math.min(20,T.lives*2)+(T.leak?0:10),'남은 목숨 '+T.lives+(T.leak?'':' · 무손실')+' 클리어')}
+/* ===== 리듬 라인 (4레인 낙하 노트) ===== */
+let RH=null;const RLC=['#ff6b8a','#ffd66b','#6bd4ff','#b48cff'];
+function rhStop(m){if(RH){RH.run=false;try{RH.g.disconnect()}catch(e){}}if(m)$('m-rhythm').textContent=m}
+function rhStart(){if(!me)return;rhStop();const L=DF.rhythm,bpm=[100,120,140,165][L],sb=60/bpm,step=(L?.5:1)*sb,dens=[.9,.6,.75,.85][L],a=ac(),g=mgain(),t0=a.currentTime+2,dur=40,notes=[],sc=[262,294,330,392,440,523];
+  let last=-1;for(let t=0;t<dur;t+=step){if(Math.random()>dens)continue;let ln=Math.random()*4|0;if(ln==last&&Math.random()<.5)ln=(ln+1)%4;last=ln;
+    notes.push({t:t0+t,ln,f:sc[Math.random()*6|0]});if(L==3&&Math.random()<.15)notes.push({t:t0+t,ln:(ln+2)%4,f:sc[0]})}
+  for(let t=0;t<dur;t+=sb){beep(g,t0+t,60,.12,'sine',.4);beep(g,t0+t+sb/2,2200,.02,'square',.03)}
+  notes.forEach(n=>beep(g,n.t,n.f,.18,'triangle',.08));
+  RH={L,g,notes,end:t0+dur+.8,sp:[260,320,380,460][L],j:[0,0,0,0],score:0,combo:0,max:0,fx:[0,0,0,0],last:'',lt:0,run:true};
+  $('m-rhythm').textContent='D F J K 키 또는 레인을 눌러요.';requestAnimationFrame(rhLoop)}
+function rhHit(ln){const R=RH;if(!R||!R.run)return;const now=actx.currentTime;R.fx[ln]=now;let b=null;
+  for(const n of R.notes)if(!n.done&&n.ln==ln&&Math.abs(n.t-now)<=.15&&(!b||Math.abs(n.t-now)<Math.abs(b.t-now)))b=n;if(!b)return;
+  b.done=1;const e=Math.abs(b.t-now),k=e<=.05?0:e<=.1?1:2;R.j[k]++;R.combo++;R.max=Math.max(R.max,R.combo);R.score+=[300,200,100][k];R.last=['PERFECT','GREAT','GOOD'][k];R.lt=now}
+function rhLoop(){const R=RH;if(!R||!R.run)return;if(!vis('rhythm'))return rhStop('중단됐어요.');const now=actx.currentTime,c=$('cv-rhythm').getContext('2d');
+  for(const n of R.notes)if(!n.done&&now-n.t>.15){n.done=1;R.j[3]++;R.combo=0;R.last='MISS';R.lt=now}
+  c.fillStyle='#10060c';c.fillRect(0,0,360,520);
+  for(let i=0;i<4;i++){c.fillStyle=now-R.fx[i]<.1?RLC[i]+'44':i%2?'#1a0c14':'#160a11';c.fillRect(i*90,0,90,520)}
+  c.fillStyle='#f3e6cf';c.fillRect(0,458,360,4);
+  for(const n of R.notes){if(n.done)continue;const y=460-(n.t-now)*R.sp;if(y<-20)continue;c.fillStyle=RLC[n.ln];c.fillRect(n.ln*90+6,y-8,78,16)}
+  c.textAlign='center';c.fillStyle='#f3e6cf';c.font='14px sans-serif';c.fillText('D      F      J      K',180,500);
+  c.font='bold 16px sans-serif';c.fillText(R.score+'점',180,28);if(R.combo>1){c.font='bold 30px sans-serif';c.fillText(R.combo,180,220)}
+  if(now-R.lt<.5){c.font='bold 22px sans-serif';c.fillStyle=R.last=='MISS'?'#8a8a8a':'#ffd66b';c.fillText(R.last,180,260)}
+  if(now>R.end)return rhEnd();requestAnimationFrame(rhLoop)}
+function rhEnd(){const R=RH;rhStop();const tot=R.notes.length||1,acc=(R.j[0]+R.j[1]*.7+R.j[2]*.4)/tot*100,win=acc>=60,fc=!R.j[3];
+  $('m-rhythm').textContent=(win?'클리어! ':'실패… ')+'정확도 '+acc.toFixed(1)+'% · 최대 콤보 '+R.max+' · P'+R.j[0]+' G'+R.j[1]+' Go'+R.j[2]+' M'+R.j[3];
+  spResult('rhythm',R.L,win,(fc?10:0)+(acc>=95?8:acc>=85?4:0),(fc?'FULL COMBO · ':'')+'정확도 '+acc.toFixed(0)+'%')}
+/* ===== 궤도 리듬 (두 행성 회전) ===== */
+let ORB=null;const obDelta=(a,t)=>(((a-t)%360)+360)%360||360;
+function obStop(m){if(ORB){ORB.run=false;try{ORB.g.disconnect()}catch(e){}}if(m)$('m-orbit').textContent=m}
+function obStart(){if(!me)return;obStop();const L=DF.orbit,bpm=[90,110,130,150][L],N=50,tp=[.15,.3,.45,.6][L],tiles=[[0,0],[1,0]],dirs=[0,0],used=new Set(['0,0','1,0']);let dir=0;
+  for(let i=2;i<N;i++){const opts=i>3&&Math.random()<tp?[(dir+(Math.random()<.5?90:270))%360,dir]:[dir];let ok=false;
+    for(const d of opts.concat([(dir+90)%360,(dir+270)%360])){const[x,y]=tiles[i-1],nx=x+Math.round(Math.cos(d*Math.PI/180)),ny=y+Math.round(Math.sin(d*Math.PI/180));
+      if(!used.has(nx+','+ny)){dir=d;tiles.push([nx,ny]);dirs.push(d);used.add(nx+','+ny);ok=true;break}}if(!ok)break}
+  const a=ac(),g=mgain(),w=180*bpm/60,t0=a.currentTime+2;for(let k=0;k<4;k++)beep(g,t0-2+k*(60/bpm)*.5+.2,880,.05,'square',.05);
+  ORB={L,g,tiles,dirs,w,i:0,a0:180,ts:t0,tT:t0+obDelta(180,dirs[1])/w,win:[.1,.085,.07,.06][L],lives:[5,3,2,1][L],miss:0,perf:0,hits:0,run:true,fl:0};
+  beep(g,ORB.tT,660,.08,'triangle',.12);$('m-orbit').textContent='움직이는 행성이 다음 타일에 닿을 때 화면을 누르거나 스페이스!';requestAnimationFrame(obLoop)}
+function obAdv(err){const O=ORB;O.i++;const tgt=O.dirs[O.i];O.a0=(tgt+180)%360;O.ts=O.tT;
+  if(O.i>=O.tiles.length-1)return obEnd(true);O.tT=O.ts+obDelta(O.a0,O.dirs[O.i+1])/O.w;beep(O.g,O.tT,660+(O.i%4)*110,.08,'triangle',.12)}
+function obTap(){const O=ORB;if(!O||!O.run)return;const now=actx.currentTime,e=Math.abs(now-O.tT);if(e>O.win)return;O.hits++;if(e<=O.win/2)O.perf++;O.fl=now;obAdv()}
+function obLoop(){const O=ORB;if(!O||!O.run)return;if(!vis('orbit'))return obStop('중단됐어요.');const now=actx.currentTime;
+  if(now>O.tT+O.win){O.miss++;O.lives--;O.fl=-now;if(O.lives<=0)return obEnd(false);obAdv()}if(!O.run)return;
+  const c=$('cv-orbit').getContext('2d'),S2=48,[px,py]=O.tiles[O.i],cx=x=>180+(x-px)*S2,cy=y=>300-(y-py)*S2;
+  c.fillStyle='#0d0716';c.fillRect(0,0,360,520);
+  for(let k=Math.max(0,O.i-6);k<Math.min(O.tiles.length,O.i+18);k++){const[x,y]=O.tiles[k];c.fillStyle=k<O.i?'#3a2a4a':k==O.tiles.length-1?'#ffd66b':'#b8893e';c.fillRect(cx(x)-20,cy(y)-20,40,40)}
+  const ang=(O.a0-O.w*Math.max(0,now-O.ts))*Math.PI/180;c.fillStyle='#ff8a3d';c.beginPath();c.arc(180,300,14,0,7);c.fill();
+  c.fillStyle='#4fa3ff';c.beginPath();c.arc(180+Math.cos(ang)*S2,300-Math.sin(ang)*S2,14,0,7);c.fill();
+  c.fillStyle='#f3e6cf';c.font='14px sans-serif';c.textAlign='left';c.fillText('타일 '+O.i+'/'+(O.tiles.length-1)+'   목숨 '+'♥'.repeat(Math.max(0,O.lives)),10,24);
+  if(O.fl<0&&now+O.fl<.4){c.textAlign='center';c.font='bold 22px sans-serif';c.fillStyle='#e0473c';c.fillText('MISS',180,200)}
+  requestAnimationFrame(obLoop)}
+function obEnd(win){const O=ORB;obStop();const acc=O.hits?O.perf/O.hits:0;$('m-orbit').textContent=(win?'클리어! ':'실패… ')+'미스 '+O.miss+' · 퍼펙트 '+O.perf+'/'+O.hits;
+  spResult('orbit',O.L,win,(O.miss?0:10)+(acc>=.8?5:0),(O.miss?'':'노미스 · ')+'퍼펙트 '+Math.round(acc*100)+'% 클리어')}
+/* 섹션·입력 */
+$('g-online').insertAdjacentHTML('beforebegin',spsec('td','타워 디펜스','<button onclick="tdStart()">새 게임</button><button onclick="tdWave()">다음 웨이브</button>')+
+  spsec('rhythm','리듬 라인','<button onclick="rhStart()">시작</button>')+spsec('orbit','궤도 리듬','<button onclick="obStart()">시작</button>'));
+$('cv-td').addEventListener('pointerdown',e=>{const T=TD;if(!T||!T.run)return;const[px,py]=cxy(e,e.currentTarget),x=px/40|0,y=py/40|0,k=x+','+y;
+  if(y<1||x>8||y>12||T.path.has(k))return;const t=T.tw[k];
+  if(t){const cost=40*t.l;if(t.l>=5||T.gold<cost){$('m-td').textContent=t.l>=5?'최대 레벨이에요.':'골드가 부족해요 (업그레이드 '+cost+')';return}T.gold-=cost;t.l++}
+  else{if(T.gold<50){$('m-td').textContent='골드가 부족해요 (타워 50)';return}T.gold-=50;T.tw[k]={l:1,cd:0}}tdDraw()});
+$('cv-rhythm').addEventListener('pointerdown',e=>{e.preventDefault();rhHit(Math.min(3,cxy(e,e.currentTarget)[0]/90|0))});
+$('cv-orbit').addEventListener('pointerdown',e=>{e.preventDefault();obTap()});
+document.addEventListener('keydown',e=>{if(e.repeat||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
+  if(RH&&RH.run&&vis('rhythm')){const i='dfjk'.indexOf(e.key.toLowerCase());if(i>=0){e.preventDefault();rhHit(i)}}
+  if(ORB&&ORB.run&&vis('orbit')&&(e.key==' '||e.key=='Enter')){e.preventDefault();obTap()}});
+Object.assign(GN,{td:'타워 디펜스',rhythm:'리듬 라인',orbit:'궤도 리듬'});Object.assign(DF,{td:0,rhythm:0,orbit:0});
+['td','rhythm','orbit'].forEach(dfdraw);RKT.splice(RKT.length-2,0,['td','타워 디펜스'],['rhythm','리듬 라인'],['orbit','궤도 리듬']);
+TUTS.td=[['타워 디펜스','길을 따라오는 적이 끝에 닿지 못하게 막으세요. 10웨이브를 버티면 클리어!'],['타워','빈 풀밭을 누르면 타워(50골드), 타워를 누르면 업그레이드(최대 5레벨)예요.'],['웨이브','준비되면 다음 웨이브를 눌러요. 적을 잡거나 웨이브를 넘기면 골드를 받아요.']];
+RULESG.td='<h2>타워 디펜스 룰</h2><ol><li>10웨이브 클리어 시 승리, 목숨이 0이 되면 패배</li><li>난이도가 높을수록 적 체력·속도가 오르고 목숨이 줄어요.</li><li>승리 5~20 ril + 남은 목숨 ×2(최대 20), 한 마리도 안 놓치면 +10</li><li>높은 난이도 클리어 시 티어 차이 보너스 · 패배 1~10 ril 감점</li></ol>'+CL;
+TUTS.rhythm=[['리듬 라인','떨어지는 노트가 아래 선에 닿을 때 그 레인을 누르세요.'],['조작','휴대폰은 레인을 터치, PC는 D F J K 키를 써요.'],['판정','PERFECT, GREAT, GOOD, MISS. 정확도 60% 이상이면 클리어예요.']];
+RULESG.rhythm='<h2>리듬 라인 룰</h2><ol><li>약 40초 곡, 난이도별로 BPM·노트 수·낙하 속도가 달라요.</li><li>정확도 = PERFECT 100% · GREAT 70% · GOOD 40%</li><li>승리 5~20 ril + 풀콤보 +10, 정확도 95% 이상 +8 · 85% 이상 +4</li><li>정확도 60% 미만이면 패배(1~10 ril 감점)</li></ol>'+CL;
+TUTS.orbit=[['궤도 리듬','두 행성 중 하나가 다른 행성을 돌아요. 도는 행성이 다음 타일에 닿는 순간 누르면 한 칸 전진!'],['박자','꺾이는 길에서는 박자가 빨라지거나 느려져요. 소리를 잘 들으세요.'],['조작','화면 터치 또는 스페이스. 끝 타일(노란색)까지 가면 클리어예요.']];
+RULESG.orbit='<h2>궤도 리듬 룰</h2><ol><li>놓치면 목숨 −1 (골드 5 · 플래티넘 3 · 마스터 2 · VIP 1)</li><li>난이도가 높을수록 BPM이 빠르고, 꺾임이 많고, 판정이 엄격해요.</li><li>승리 5~20 ril + 노미스 +10, 퍼펙트 80% 이상 +5</li><li>목숨이 0이 되면 패배(1~10 ril 감점)</li></ol>'+CL;
 </script></body></html>
