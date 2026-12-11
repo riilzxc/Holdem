@@ -705,7 +705,7 @@ TUTS.chess=[['체스','상대 킹을 체크메이트하면 승리해요. 백이 
 RULESG.chess='<h2>체스 룰</h2><ol><li>표준 체스 규칙 (승진은 퀸 자동)</li><li>스테일메이트나 200수(각 100수)가 넘으면 무승부</li><li>승리 5~20 ril + 보너스: 20수 이내 체크메이트 +15 · 40수 이내 +8 · 그 외 +3</li><li>높은 티어 상대에게 이기면 한 티어 차이마다 +5 · 패배 1~10 ril 감점</li></ol>'+CL;
 
 /* ===== 관리자: 전체 회원 관리 ===== */
-let ADM=null,AU=[];const RG=[['ril','텍사스 홀덤'],['omok','오목'],['roulette','러시안 룰렛'],['onecard','원카드'],['chess','체스']];
+let ADM=null,AU=[];const RG=[['ril','텍사스 홀덤'],['omok','오목'],['roulette','러시안 룰렛'],['onecard','원카드'],['chess','체스'],['td','타워 디펜스'],['rhythm','리듬 라인'],['orbit','궤도 리듬']];
 function ulist(){const el=$('usr');if(!el)return;const q=($('usr-q').value||'').toLowerCase().trim();
   el.innerHTML=AU.filter(u=>u.username.toLowerCase().includes(q)).slice(0,30).map(u=>'<li>'+(u.banned?'🚫 ':'')+esc(u.username)+' · '+u.credits+' 크레딧 · 홀덤 '+TN[Math.min(4,Math.floor((u.ril||0)/1000))]+
     ' <button onclick="uedit(\''+u.id+'\')" style="min-width:0;padding:4px 10px">편집</button></li>').join('')||'<li>없음</li>'}
@@ -738,7 +738,31 @@ async function rkShow(k){rkTab=k;const head='<h2>랭킹</h2><div class="ctl" sty
   if(k=='ril')await loadTop();else if(GN[k])await loadTop2(k);if(rkTab!==k)return;
   const val=u=>k=='stock_profit'?(u.stock_profit||0):k=='credits'?u.credits:k=='ril'?(u.ril||0):((u.rils||{})[k]||0);
   const em=u=>!GN[k]&&k!='ril'?'':emblem(k=='ril'?tierOf(val(u),u.id):gTier(k,val(u),u.id),22)+' ';
-  $('box').innerHTML=head+(error?'<p>불러오지 못했습니다: '+esc(error.message)+'</p>':'<ol class="rkl">'+data.map(u=>'<li class="'+(u.username==myName?'me':'')+'">'+em(u)+esc(u.username)+' · '+val(u)+(GN[k]||k=='ril'?' ril':' 크레딧')+'</li>').join('')+'</ol>')+CL}
+  const adm=isAdmin&&ADM&&(k=='ril'||GN[k]);
+  if(adm){const r=await sb.rpc('admin_list',{p_id:ADM.id,p_pw:ADM.pw});if(!r.error)AU=r.data||[];if(rkTab!==k)return}
+  $('box').innerHTML=head+(error?'<p>불러오지 못했습니다: '+esc(error.message)+'</p>':'<ol class="rkl">'+data.map(u=>'<li class="'+(u.username==myName?'me':'')+'">'+em(u)+esc(u.username)+' · '+val(u)+(GN[k]||k=='ril'?' ril':' 크레딧')+'</li>').join('')+'</ol>')+
+    (adm?'<h3>랭크 조정 (관리자) · 가입한 모든 회원</h3><input id="rka-q" class="wide" style="width:100%;margin-bottom:6px" placeholder="아이디 검색" value="'+esc(rkaQ)+'" oninput="rkaQ=this.value;rkaList(\''+k+'\')" aria-label="회원 검색"><ol class="rkl" id="rka-l"></ol><p id="rka-m" style="min-height:1.2em"></p>':'')+CL;
+  if(adm)rkaList(k)}
+/* 랭킹 보드: 관리자 랭크 조정 */
+var rkaQ='';
+const rkaVal=(u,k)=>k=='ril'?(u.ril||0):((u.rils||{})[k]||0);
+function rkaList(k){const el=$('rka-l');if(!el)return;const q=rkaQ.toLowerCase().trim();
+  const L=AU.filter(u=>u.username.toLowerCase().includes(q)).sort((a,b)=>rkaVal(b,k)-rkaVal(a,k)).slice(0,30);
+  el.innerHTML=L.map(u=>{const v=rkaVal(u,k),t=Math.min(4,Math.floor(v/1000));
+    return '<li>'+emblem(t,22)+' '+(u.banned?'🚫 ':'')+esc(u.username)+' · <b>'+v+'</b> ril · '+TN[t]+'<br>'+
+      '<select aria-label="'+esc(u.username)+' 티어로 설정" onchange="if(this.value!==\'\')$(\'rka-'+u.id+'\').value=this.value*1000"><option value="">티어로 설정</option>'+TN.slice(0,5).map((n,i)=>'<option value="'+i+'">'+n+' ('+i*1000+')</option>').join('')+'</select> '+
+      '<input id="rka-'+u.id+'" type="number" min="0" value="'+v+'" style="width:100px" aria-label="'+esc(u.username)+' 점수"> '+
+      '<button style="min-width:0;padding:6px 12px" onclick="rkaSet(\''+u.id+'\',\''+k+'\')">적용</button></li>'}).join('')||'<li>없음</li>'}
+async function rkaSet(id,k){if(!ADM)return;const m=$('rka-m'),v=Math.max(0,Math.floor(+$('rka-'+id).value)||0);m.textContent='저장 중…';
+  const r=await sb.rpc('admin_list',{p_id:ADM.id,p_pw:ADM.pw});if(r.error){m.textContent='불러오기 실패: '+r.error.message;return}AU=r.data||[];
+  const u=AU.find(x=>x.id===id);if(!u){m.textContent='회원을 찾을 수 없어요.';return}
+  const rl={...(u.rils||{})};let r0=u.ril||0;if(k=='ril')r0=v;else rl[k]=v;
+  const p={id,credits:u.credits,ril:r0,rils:rl,banned:!!u.banned};
+  const {error}=await sb.rpc('admin_update',{p_id:ADM.id,p_pw:ADM.pw,target:id,p_credits:p.credits,p_ril:p.ril,p_rils:p.rils,p_banned:p.banned});
+  if(error){m.textContent='저장 실패: '+error.message;return}
+  Object.assign(u,{ril:r0,rils:rl});
+  if(me&&id===me.id)adminSync(p);else ch?.send({type:'broadcast',event:'admin-sync',payload:p});
+  await rkShow(k);const m2=$('rka-m');if(m2)m2.textContent=u.username+' 님의 '+(RKT.find(x=>x[0]==k)||[0,k])[1]+' 점수를 '+v+' ril로 바꿨어요.'}
 /* ===== 공지 ===== */
 async function nshow(){$('noticeBtn').classList.remove('dot');$('box').innerHTML='<h2>공지</h2><p>불러오는 중…</p>'+CL;openOv();
   const {data,error}=await sb.from('notices').select('id,title,body,created_at').order('id',{ascending:false}).limit(20);
