@@ -86,6 +86,7 @@ select{width:auto!important}
 .chess button.dk,.chess button.dk:hover:not(:disabled){background:#a87b4f}.chess button:hover:not(:disabled){background:#e9d6b0}
 .chess .cs{box-shadow:inset 0 0 0 4px #3fa34d}.chess .tg{box-shadow:inset 0 0 0 4px #3fa34d88}.chess .lm{box-shadow:inset 0 0 0 3px #e0473c99}
 .pw{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000}.pb{color:#111}
+.bl2{position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 62px);z-index:5;min-width:0}.dot::after{content:" ●";color:#e0473c}
 .bl{position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);z-index:5;min-width:0}
 </style></head><body>
 <div class="auth" id="auth"><div class="box"><h2>홀덤 테이블</h2>
@@ -94,6 +95,7 @@ select{width:auto!important}
 <p id="umsg" style="min-height:1.2em;color:#e0473c"></p>
 <div class="row"><button id="signup">회원가입</button><button id="login">로그인</button></div></div></div>
 <button class="bl" id="logout">로그아웃</button>
+<button class="bl2" id="noticeBtn">공지</button>
 <button class="bc" id="rankBtn">랭킹</button>
 <button class="chatb" id="chatBtn">채팅</button>
 <div class="toast" id="toast" role="status"></div>
@@ -275,7 +277,7 @@ async function loadMe(user){
   if(data.banned){await sb.auth.signOut();umsg('관리자에 의해 이용이 정지된 계정입니다.');return}
   me=user;myName=data.username;ril=data.ril||0;rils=data.rils||{};lastBonus=data.last_bonus;pc=data.credits;saved=pc;bc=1000;joinPresence();
   $('auth').classList.add('off');$('logout').textContent=data.username+' 로그아웃';
-  newHand();syncC();sdraw();loadTop();chLoad('all');Object.keys(GN).forEach(loadTop2);
+  newHand();syncC();sdraw();loadTop();chLoad('all');Object.keys(GN).forEach(loadTop2);nCheck();
 }
 $('signup').onclick=async()=>{const id=$('uid').value.trim(),pw=$('upw').value;
   if(!/^[a-zA-Z0-9._]{3,20}$/.test(id)){umsg('아이디는 영문·숫자·점·밑줄 3~20자로 입력하세요.');return}
@@ -297,6 +299,7 @@ function joinPresence(){if(ch)sb.removeChannel(ch);
   ch=sb.channel('online',{config:{presence:{key:me.id}}});
   ch.on('presence',{event:'sync'},()=>{if(isAdmin)renderOnline()})
     .on('broadcast',{event:'chat'},({payload})=>chAdd('all',payload))
+    .on('broadcast',{event:'notice'},({payload})=>{toast('📢 새 공지: '+String(payload.title||''));$('noticeBtn').classList.add('dot')})
     .on('broadcast',{event:'admin-sync'},({payload})=>{if(me&&payload.id===me.id)adminSync(payload)})
     .on('broadcast',{event:'admin-credits'},({payload})=>{if(me&&payload.id===me.id)applyC(payload.credits)})
     .subscribe(async st=>{if(st==='SUBSCRIBED')await ch.track({username:myName,credits:pc})})}
@@ -310,11 +313,7 @@ function setUserC(id){const v=Math.floor(+$('ac-'+id).value);if(!(v>=0))return;
   else ch.send({type:'broadcast',event:'admin-credits',payload:{id,credits:v}});
   document.activeElement.blur();setTimeout(renderOnline,1500)}
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-$('rankBtn').onclick=async()=>{$('box').innerHTML='<h2>랭킹</h2><p>불러오는 중…</p>'+CL;openOv();await save();await loadTop();
-  const [a,b]=await Promise.all([sb.from('profiles').select('id,username,ril').order('ril',{ascending:false}).limit(10),sb.from('profiles').select('username,credits').order('credits',{ascending:false}).limit(10)]);
-  const li=(u,v)=>'<li class="'+(u.username==myName?'me':'')+'">'+v+'</li>';
-  $('box').innerHTML='<h2>랭크 TOP 10</h2>'+(a.error?'<p>불러오지 못했습니다: '+esc(a.error.message)+'</p>':'<ol class="rkl">'+a.data.map(u=>li(u,emblem(tierOf(u.ril,u.id),22)+' '+esc(u.username)+' · '+u.ril+' ril')).join('')+'</ol>')+
-    '<h3>크레딧 TOP 10</h3>'+(b.error?'<p>불러오지 못했습니다.</p>':'<ol class="rkl">'+b.data.map(u=>li(u,esc(u.username)+' · '+u.credits)).join('')+'</ol>')+CL};
+$('rankBtn').onclick=()=>{openOv();rkShow(rkTab)};
 const today=()=>new Date().toLocaleDateString('sv');
 $('bonus').onclick=async()=>{if(!me)return;if(lastBonus===today()){$('wmsg').textContent='오늘은 이미 받았습니다. 내일 다시 오세요.';return}
   pc+=500;const {error}=await sb.from('profiles').update({credits:pc,last_bonus:today()}).eq('id',me.id);
@@ -724,4 +723,25 @@ async function adminSync(p){if(p.banned){leaveRoom();Object.keys(GS).forEach(gLe
     await sb.auth.signOut();closeOv();$('auth').classList.remove('off');umsg('관리자에 의해 이용이 정지되었습니다.');return}
   pc=p.credits;saved=pc;lastStack=null;ril=p.ril;rils=p.rils||{};syncC();if(!live)draw();sdraw();rdraw();Object.keys(GN).forEach(rkdraw);
   toast('관리자가 계정 정보를 변경했습니다.')}
+
+/* ===== 랭킹 보드 (게임별) ===== */
+var rkTab='ril';const RKT=[['ril','홀덤'],['omok','오목'],['roulette','러시안 룰렛'],['onecard','원카드'],['chess','체스'],['credits','크레딧']];
+async function rkShow(k){rkTab=k;const head='<h2>랭킹</h2><div class="ctl" style="justify-content:flex-start;margin-bottom:8px">'+
+    RKT.map(([x,n])=>'<button class="'+(x==k?'sel':'')+'" style="min-width:0;padding:5px 10px" onclick="rkShow(\''+x+'\')">'+n+'</button>').join('')+'</div>';
+  $('box').innerHTML=head+'<p>불러오는 중…</p>'+CL;await save();
+  const col=k=='ril'||k=='credits'?k:'rils->'+k;
+  const {data,error}=await sb.from('profiles').select('id,username,credits,ril,rils').order(col,{ascending:false,nullsFirst:false}).limit(20);
+  if(k=='ril')await loadTop();else if(k!='credits')await loadTop2(k);if(rkTab!==k)return;
+  const val=u=>k=='credits'?u.credits:k=='ril'?(u.ril||0):((u.rils||{})[k]||0);
+  const em=u=>k=='credits'?'':emblem(k=='ril'?tierOf(val(u),u.id):gTier(k,val(u),u.id),22)+' ';
+  $('box').innerHTML=head+(error?'<p>불러오지 못했습니다: '+esc(error.message)+'</p>':'<ol class="rkl">'+data.map(u=>'<li class="'+(u.username==myName?'me':'')+'">'+em(u)+esc(u.username)+' · '+val(u)+(k=='credits'?' 크레딧':' ril')+'</li>').join('')+'</ol>')+CL}
+/* ===== 공지 ===== */
+async function nshow(){$('noticeBtn').classList.remove('dot');$('box').innerHTML='<h2>공지</h2><p>불러오는 중…</p>'+CL;openOv();
+  const {data,error}=await sb.from('notices').select('id,title,body,created_at').order('id',{ascending:false}).limit(20);
+  if(error){$('box').innerHTML='<h2>공지</h2><p>불러오지 못했습니다.</p>'+CL;return}
+  if(data[0])try{localStorage.setItem('seenNotice',data[0].id)}catch(e){}
+  $('box').innerHTML='<h2>공지</h2>'+(data.length?data.map(n=>'<h3>'+esc(n.title)+'</h3><small>'+new Date(n.created_at).toLocaleString('ko-KR')+'</small><p style="white-space:pre-wrap">'+esc(n.body)+'</p>').join(''):'<p>공지가 없어요.</p>')+CL}
+async function nCheck(){const {data}=await sb.from('notices').select('id').order('id',{ascending:false}).limit(1);if(!data||!data[0])return;
+  let seen=0;try{seen=+localStorage.getItem('seenNotice')||0}catch(e){}if(data[0].id>seen)nshow()}
+$('noticeBtn').onclick=nshow;
 </script></body></html>
