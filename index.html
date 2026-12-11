@@ -91,6 +91,15 @@ select{width:auto!important}
 .bl2{position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 62px);z-index:5;min-width:0}.dot::after{content:" ●";color:#e0473c}
 .aipt td,.aipt th{padding:2px 4px;font-size:.8rem;text-align:left}.aipt input{width:64px;padding:4px}
 .bl{position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);z-index:5;min-width:0}
+.bl3{position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 114px);z-index:5;min-width:0}
+.ttl{font-weight:700;font-size:.85em}
+.holo,.holo2{display:inline-block;font-weight:700;background-size:300% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+.holo{background-image:linear-gradient(100deg,#ff4fd8,#7fe6ff,#b6ff6b,#ffd66b,#ff7ab8,#7fe6ff);animation:holoP 3s ease-in-out infinite alternate,holoH 5s linear infinite}
+.holo2{background-image:linear-gradient(100deg,#7fffd4,#7fb8ff,#c9a2ff,#7fffd4);animation:holoP 5s ease-in-out infinite alternate}
+@keyframes holoP{from{background-position:0% 50%}to{background-position:100% 50%}}
+@keyframes holoH{from{filter:hue-rotate(0deg)}to{filter:hue-rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.holo,.holo2{animation:none}}
+.tli{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #b8893e44}.tli small{display:block;opacity:.8;line-height:1.35}
 </style></head><body>
 <div class="auth" id="auth"><div class="box"><h2>홀덤 테이블</h2>
 <label>아이디<input id="uid" autocomplete="username" placeholder="영문·숫자 3~20자"></label>
@@ -99,6 +108,7 @@ select{width:auto!important}
 <div class="row"><button id="signup">회원가입</button><button id="login">로그인</button></div></div></div>
 <button class="bl" id="logout">로그아웃</button>
 <button class="bl2" id="noticeBtn">공지</button>
+<button class="bl3" id="titleBtn">칭호</button>
 <button class="bc" id="rankBtn">랭킹</button>
 <button class="chatb" id="chatBtn">채팅</button>
 <div class="toast" id="toast" role="status"></div>
@@ -204,7 +214,7 @@ say(['','플롭','턴','리버'][stage]+'. 내 차례입니다.');draw()}
 function showdown(){const a=best(ph.concat(board)),b=best(bh.concat(board)),c=cmp(a,b);lastCat=a[0];
 const t='나: '+NAMES[a[0]]+' / 컴퓨터: '+NAMES[b[0]]+'. ';
 if(c>0)end('p',t+'승리!',1);else if(c<0)end('b',t+'패배.',1);else{pc+=pot/2|0;bc+=pot-(pot/2|0);pot=0;live=false;say(t+'무승부.');draw(1)}}
-function end(w,t,show){wb=false;if(w=='p')pc+=pot;else bc+=pot;if(me){if(w=='p')rankWin(DIFF+2,lastCat);else rankLose(DIFF+2)}const p=pot;pot=0;pB=bB=0;live=false;
+function end(w,t,show){wb=false;if(w=='p')pc+=pot;else bc+=pot;if(me){if(w=='p')rankWin(DIFF+2,lastCat);else rankLose(DIFF+2);tEv({g:'holdem',win:w=='p',lvl:DIFF,cat:w=='p'?lastCat:-1})}const p=pot;pot=0;pB=bB=0;live=false;
 say(t+' ('+(w=='p'?'+':'-')+p+')'+(pc<=0?' 크레딧이 바닥났습니다.':bc<=0?' 컴퓨터 파산!':''));draw(show)}
 $('fold').onclick=()=>act('fold');$('call').onclick=()=>act('call');$('raise').onclick=()=>act('raise');$('next').onclick=newHand;
 const RANKS=[['로열 플러시','A♥ K♥ Q♥ J♥ 10♥','같은 무늬 A-K-Q-J-10'],['스트레이트 플러시','9♠ 8♠ 7♠ 6♠ 5♠','같은 무늬 연속 5장'],['포카드','A♠ A♥ A♦ A♣ K♥','같은 숫자 4장'],['풀하우스','A♠ A♥ A♦ K♣ K♥','트리플 + 원페어'],['플러시','A♦ J♦ 8♦ 4♦ 2♦','같은 무늬 5장'],['스트레이트','10♣ 9♦ 8♠ 7♥ 6♣','연속된 숫자 5장 (무늬 무관)'],['트리플','Q♠ Q♥ Q♦ 7♣ 2♥','같은 숫자 3장'],['투페어','J♠ J♥ 4♦ 4♣ A♥','페어 2개'],['원페어','10♠ 10♥ K♦ 6♣ 3♥','같은 숫자 2장'],['하이카드','A♠ J♥ 8♦ 5♣ 2♥','아무 조합도 없을 때 가장 높은 카드']];
@@ -239,12 +249,12 @@ let n=Math.random()*37|0;if(isW(n)&&Math.random()>ODDS.casino){const L=[...Array
 const iv=setInterval(()=>{const x=f<14?Math.random()*37|0:n;$('rn').textContent=x;$('rn').style.color=x==0?'#3fa34d':REDS.includes(x)?'#e0473c':'var(--ink)';
 if(++f>14){clearInterval(iv);const red=REDS.includes(n);
 const w=k=='num'?n==num:n!=0&&(k=='red'?red:k=='black'?!red:k=='odd'?n%2==1:n%2==0);
-const m=w?(k=='num'?36:2):0;pc+=a*m;syncC();$('spin').disabled=false;
+const m=w?(k=='num'?36:2):0;pc+=a*m;syncC();$('spin').disabled=false;if(w&&k=='num')tFlag('luckyseven');
 $('rmsg').textContent=n+(n==0?' 초록':red?' 빨강':' 검정')+'. '+(w?'적중! +'+a*m:'빗나감. -'+a)}},70)};
 let lv=0;const scost=()=>20*(lv+1),srate=()=>Math.min(Math.max(.95-lv*.08,.15)*ODDS.sword,1),sprice=()=>lv?20*2**lv:0;
 function sdraw(){$('swv').innerHTML=swordSVG(lv);$('slv').textContent='+'+lv+' '+swName(lv)+' · 성공률 '+Math.round(srate()*100)+'% · 비용 '+scost()+' · 판매가 '+sprice();$('enh').disabled=lv>=15;$('sell').disabled=!lv;syncC()}
 $('enh').onclick=()=>{const c=scost();if(c>pc){$('smsg').textContent='크레딧이 부족합니다. 강화 비용 '+c;return}pc-=c;
-if(Math.random()<srate()){lv++;$('smsg').textContent='강화 성공! +'+lv}
+if(Math.random()<srate()){lv++;tMax('sw',lv);$('smsg').textContent='강화 성공! +'+lv}
 else if(lv>=6&&Math.random()<.3){lv=0;$('smsg').textContent='검이 부서졌습니다. +0부터 다시 시작합니다.'}
 else if(lv>=3){lv--;$('smsg').textContent='강화 실패. +'+lv+'로 내려갔습니다.'}
 else $('smsg').textContent='강화 실패. 단계는 그대로입니다.';sdraw()};
@@ -258,7 +268,7 @@ function addC(){const v=Math.floor(+$('addc').value);if(v>0){pc+=v;syncC();if(!l
 async function alogin(){const id=$('aid').value.trim(),pw=$('apw').value;$('aerr').textContent='확인 중…';
   const {data,error}=await sb.rpc('admin_list',{p_id:id,p_pw:pw});
   if(error){$('aerr').textContent='아이디 또는 비밀번호가 틀렸거나, 관리자 SQL이 설치되지 않았습니다.';return}
-  ADM={id,pw};AU=data||[];isAdmin=true;$('admBtn').textContent='관리자 패널';apanel()}
+  ADM={id,pw};AU=data||[];isAdmin=true;$('admBtn').textContent='관리자 패널';apanel();grantAdmin()}
 function alogout(){isAdmin=false;ADM=null;AU=[];$('admBtn').textContent='관리자 로그인';closeOv()}
 $('admBtn').onclick=()=>{if(isAdmin)apanel();else $('box').innerHTML='<div class="adm"><h2>관리자 로그인</h2><label>아이디<input id="aid" class="wide" autocomplete="username"></label><label>비밀번호<input id="apw" class="wide" type="password" autocomplete="current-password" onkeydown="if(event.key==\'Enter\')alogin()"></label><p id="aerr" style="color:#e0473c;min-height:1.2em"></p><div class="row"><button onclick="closeOv()">취소</button><button onclick="alogin()">로그인</button></div></div>';openOv();$('aid')?.focus()};
 $('ov').onclick=e=>{if(e.target.id=='ov')closeOv()};
@@ -280,7 +290,7 @@ async function loadMe(user){
   if(data.banned){await sb.auth.signOut();umsg('관리자에 의해 이용이 정지된 계정입니다.');return}
   me=user;myName=data.username;ril=data.ril||0;rils=data.rils||{};stk=data.stocks||{};sprof=data.stock_profit||0;lastBonus=data.last_bonus;pc=data.credits;saved=pc;bc=1000;joinPresence();
   $('auth').classList.add('off');$('logout').textContent=data.username+' 로그아웃';
-  newHand();syncC();sdraw();loadTop();chLoad('all');Object.keys(GN).forEach(loadTop2);nCheck();loadSettings();
+  newHand();syncC();sdraw();loadTop();chLoad('all');Object.keys(GN).forEach(loadTop2);nCheck();loadSettings();loadTitles();
 }
 $('signup').onclick=async()=>{const id=$('uid').value.trim(),pw=$('upw').value;
   if(!/^[a-zA-Z0-9._]{3,20}$/.test(id)){umsg('아이디는 영문·숫자·점·밑줄 3~20자로 입력하세요.');return}
@@ -293,7 +303,7 @@ $('login').onclick=async()=>{const id=$('uid').value.trim(),pw=$('upw').value;
   const {data,error}=await sb.auth.signInWithPassword({email:mail(id),password:pw});
   if(error){umsg('아이디 또는 비밀번호가 틀렸습니다.');return}loadMe(data.user)};
 $('upw').onkeydown=e=>{if(e.key=='Enter')$('login').click()};
-$('logout').onclick=async()=>{leaveRoom();await save();if(ch){sb.removeChannel(ch);ch=null}await sb.auth.signOut();me=null;$('auth').classList.remove('off');umsg('')};
+$('logout').onclick=async()=>{leaveRoom();await save();await tFlush();if(ch){sb.removeChannel(ch);ch=null}await sb.auth.signOut();me=null;tReset();$('auth').classList.remove('off');umsg('')};
 async function save(){if(!me||pc===saved)return;const v=pc;
   const {error}=await sb.from('profiles').update({credits:v}).eq('id',me.id);if(!error){saved=v;ch?.track({username:myName,credits:v})}}
 setInterval(save,2000);
@@ -306,6 +316,8 @@ function joinPresence(){if(ch)sb.removeChannel(ch);
     .on('broadcast',{event:'notice'},({payload})=>{toast('📢 새 공지: '+String(payload.title||''));$('noticeBtn').classList.add('dot')})
     .on('broadcast',{event:'admin-sync'},({payload})=>{if(me&&payload.id===me.id)adminSync(payload)})
     .on('broadcast',{event:'admin-credits'},({payload})=>{if(me&&payload.id===me.id)applyC(payload.credits)})
+    .on('broadcast',{event:'ttl'},({payload})=>tRecv(payload))
+    .on('broadcast',{event:'sp'},({payload})=>spRecv(payload))
     .subscribe(async st=>{if(st==='SUBSCRIBED')await ch.track({username:myName,credits:pc})})}
 function renderOnline(){const el=$('onl');if(!el||el.contains(document.activeElement))return;
   const list=ch?Object.entries(ch.presenceState()).map(([id,a])=>({id,...a[0]})):[];
@@ -322,12 +334,12 @@ const today=()=>new Date().toLocaleDateString('sv');
 $('bonus').onclick=async()=>{if(!me)return;if(lastBonus===today()){$('wmsg').textContent='오늘은 이미 받았습니다. 내일 다시 오세요.';return}
   pc+=500;const {error}=await sb.from('profiles').update({credits:pc,last_bonus:today()}).eq('id',me.id);
   if(error){pc-=500;$('wmsg').textContent='보너스 지급 실패: '+error.message;return}
-  lastBonus=today();saved=pc;syncC();$('wmsg').textContent='출석 보너스 +500!'};
+  lastBonus=today();saved=pc;tAdd('ab',1);syncC();$('wmsg').textContent='출석 보너스 +500!'};
 let qAns=0;
 function newQ(){const ops=['+','−','×'],o=ops[Math.random()*3|0];let a=2+Math.random()*19|0,b=2+Math.random()*19|0;
   if(o=='−'&&b>a)[a,b]=[b,a];qAns=o=='+'?a+b:o=='−'?a-b:a*b;$('q').textContent=a+' '+o+' '+b+' = ?';$('qa').value=''}
 $('qbtn').onclick=()=>{const v=$('qa').value;if(v==='')return;
-  if(+v===qAns){pc+=30;syncC();$('wmsg').textContent='정답! +30'}else $('wmsg').textContent='오답. 정답은 '+qAns;newQ()};
+  if(+v===qAns){pc+=30;tAdd('q',1);syncC();$('wmsg').textContent='정답! +30'}else $('wmsg').textContent='오답. 정답은 '+qAns;newQ()};
 $('qa').onkeydown=e=>{if(e.key=='Enter')$('qbtn').click()};
 newQ();
 TUTS.work=[['돈 벌기','크레딧이 부족할 때 여기서 벌 수 있어요.'],['출석 보너스','하루에 한 번 500 크레딧을 받습니다.'],['계산 문제','문제를 풀어 정답을 입력하면 30 크레딧을 받습니다. 틀려도 잃는 건 없어요.']];
@@ -409,7 +421,7 @@ function orender(){if(!G||!me)return;const mine=G.ps.find(p=>p.id===me.id),play=
   $('omsg').textContent=(G.msg||'')+(my?' · 내 차례!':'');$('ocall').textContent=tc>0?'콜 '+Math.min(tc,mine.stack):'체크';
   ['ofold','ocall','oraise','oamt'].forEach(i=>$(i).disabled=!my);$('ostart').hidden=!isHost;$('ostart').disabled=play;
   if(mine){if(lastStack!==null&&mine.stack!==lastStack){pc=Math.max(0,pc+mine.stack-lastStack);syncC()}lastStack=mine.stack}
-  if(G.stage==9&&G.winners&&mine&&mine.cards.length&&G.hand!==credH){credH=G.hand;
+  if(G.stage==9&&G.winners&&mine&&mine.cards.length&&G.hand!==credH){credH=G.hand;tEv({g:'holdem',win:G.winners.includes(me.id),online:true,ranked:!!G.ranked,cat:mine.sc?mine.sc[0]:-1});
     if(G.winners.includes(me.id))rankWin(Math.max(0,...G.ps.filter(p=>p.id!==me.id&&p.cards.length).map(p=>tierOf(p.ril||0,p.id))),mine.sc?mine.sc[0]:-1);
     else rankLose(Math.max(0,...G.ps.filter(p=>G.winners.includes(p.id)).map(p=>tierOf(p.ril||0,p.id))))}}
 $('ocreate').onclick=()=>enterRoom(mkCode(),true,+$('osize').value);
@@ -425,16 +437,16 @@ const logs={all:[],room:[]};let ctab='all',unread=0;
 let tt;function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),4000)}
 const MRE=/@([a-zA-Z0-9._]{3,20})/g;
 function chRender(){const el=$('chlog');
-  el.innerHTML=logs[ctab].map(m=>'<p class="'+(m.mt?'mt':'')+'"><b>'+esc(m.name)+'</b> '+esc(m.text).replace(MRE,'<b>@$1</b>')+'</p>').join('')||
+  el.innerHTML=logs[ctab].map(m=>'<p class="'+(m.mt?'mt':'')+'">'+nameHTML(m.name)+' '+esc(m.text).replace(MRE,'<b>@$1</b>')+'</p>').join('')||
     '<p style="opacity:.6">'+(ctab=='room'&&!rch?'온라인 홀덤 방에 들어가면 방 사람끼리만 채팅할 수 있어요.':'아직 메시지가 없어요.')+'</p>';
   el.scrollTop=el.scrollHeight;$('tabAll').classList.toggle('on',ctab=='all');$('tabRoom').classList.toggle('on',ctab=='room')}
-function chAdd(kind,m){m={name:String(m.name||''),text:String(m.text||'').slice(0,200)};
+function chAdd(kind,m){if(m&&m.t&&m.name)tCos(String(m.name),String(m.t));m={name:String(m.name||''),text:String(m.text||'').slice(0,200)};
   m.mt=!!myName&&[...m.text.matchAll(MRE)].some(x=>x[1].toLowerCase()===myName.toLowerCase());
   if(m.mt&&m.name!==myName)toast('💬 '+m.name+': '+m.text);
   logs[kind].push(m);if(logs[kind].length>100)logs[kind].shift();
   if($('chat').hidden||ctab!=kind){unread++;$('chatBtn').textContent='채팅 ('+unread+')'}else chRender()}
 async function chSend(){const text=$('chmsg').value.trim(),c=ctab=='room'?rch:ch;if(!text||!me||!c)return;
-  const m={name:myName,text};c.send({type:'broadcast',event:'chat',payload:m});$('chmsg').value='';chAdd(ctab,m);sb.from('messages').insert({room:ctab=='room'?roomCode:'all',username:myName,text}).then(()=>{})}
+  const m={name:myName,text,t:myTi};c.send({type:'broadcast',event:'chat',payload:m});$('chmsg').value='';chAdd(ctab,m);sb.from('messages').insert({room:ctab=='room'?roomCode:'all',username:myName,text}).then(()=>{})}
 $('chatBtn').onclick=()=>{$('chat').hidden=false;unread=0;$('chatBtn').textContent='채팅';chRender();$('chmsg').focus()};
 $('chatX').onclick=()=>{$('chat').hidden=true};
 $('tabAll').onclick=()=>{ctab='all';chRender()};$('tabRoom').onclick=()=>{ctab='room';chRender()};
@@ -533,6 +545,7 @@ function gRender(g){const s=GS[g];if(!s)return;const st=s.st;$('st-'+g).hidden=!
   if(st.over&&s.cred!==st.rid){s.cred=st.rid;gResult(g)}}
 function gResult(g){const s=GS[g],st=s.st;if(!st.winner||!st.ps.some(p=>p.id===me.id))return;
   const tp=p=>p.id.startsWith('bot')?s.lvl+2:gTier(g,p.r||0,p.id);
+  tEv({g,win:st.winner===me.id,lvl:s.mode=='cpu'?s.lvl:-1,online:s.mode!='cpu',how:st.how});
   if(st.winner===me.id)rankWin2(g,Math.max(0,...st.ps.filter(p=>p.id!==me.id).map(tp)),st.how?st.how[0]:0,st.how?st.how[1]:'승리');
   else rankLose2(g,tp(st.ps.find(p=>p.id===st.winner)))}
 function mrCreate(g){mrEnter(g,mkCode(),true,+(($('sz-'+g)||{}).value||2))}
@@ -714,7 +727,7 @@ function uedit(id){const u=AU.find(x=>x.id===id);if(!u)return;const rv=k=>k=='ri
   $('ued').innerHTML='<h3>'+esc(u.username)+' 편집</h3><label>크레딧<input id="ue-c" class="wide" type="number" min="0" value="'+u.credits+'"></label>'+
     RG.map(([k,n])=>'<label>'+n+' ril · <select aria-label="'+n+' 티어로 설정" onchange="if(this.value!==\'\')$(\'ue-'+k+'\').value=this.value*1000"><option value="">티어로 설정</option>'+
       TN.slice(0,5).map((t,i)=>'<option value="'+i+'">'+t+'</option>').join('')+'</select><input id="ue-'+k+'" class="wide" type="number" min="0" value="'+rv(k)+'"></label>').join('')+
-    '<label><input type="checkbox" id="ue-ban" style="width:auto"'+(u.banned?' checked':'')+'> 밴 (이용 정지)</label><p id="ue-m"></p><div class="ctl"><button onclick="usave(\''+id+'\')">저장</button></div>';
+    '<label><input type="checkbox" id="ue-ban" style="width:auto"'+(u.banned?' checked':'')+'> 밴 (이용 정지)</label><p id="ue-m"></p><div class="ctl"><button onclick="usave(\''+id+'\')">저장</button><button id="af-b" onclick="afToggle(\''+id+'\')">'+afLabel(u.username)+'</button></div>';
   $('ued').scrollIntoView({block:'nearest'})}
 async function usave(id){const u=AU.find(x=>x.id===id);if(!u||!ADM)return;const n=v=>Math.max(0,Math.floor(+$(v).value)||0),rl={...(u.rils||{})};
   RG.slice(1).forEach(([k])=>rl[k]=n('ue-'+k));const p={id,credits:n('ue-c'),ril:n('ue-ril'),rils:rl,banned:$('ue-ban').checked};
@@ -732,7 +745,7 @@ async function adminSync(p){if(p.banned){leaveRoom();Object.keys(GS).forEach(gLe
 var rkTab='ril';const RKT=[['ril','홀덤'],['omok','오목'],['roulette','러시안 룰렛'],['onecard','원카드'],['chess','체스'],['credits','크레딧'],['stock_profit','주식 수익']];
 async function rkShow(k){rkTab=k;const head='<h2>랭킹</h2><div class="ctl" style="justify-content:flex-start;margin-bottom:8px">'+
     RKT.map(([x,n])=>'<button class="'+(x==k?'sel':'')+'" style="min-width:0;padding:5px 10px" onclick="rkShow(\''+x+'\')">'+n+'</button>').join('')+'</div>';
-  $('box').innerHTML=head+'<p>불러오는 중…</p>'+CL;await save();
+  $('box').innerHTML=head+'<p>불러오는 중…</p>'+CL;await save();await loadTM();
   const col=['ril','credits','stock_profit'].includes(k)?k:'rils->'+k;
   const {data,error}=await sb.from('profiles').select('id,username,credits,ril,rils,stock_profit').order(col,{ascending:false,nullsFirst:false}).limit(20);
   if(k=='ril')await loadTop();else if(GN[k])await loadTop2(k);if(rkTab!==k)return;
@@ -740,7 +753,7 @@ async function rkShow(k){rkTab=k;const head='<h2>랭킹</h2><div class="ctl" sty
   const em=u=>!GN[k]&&k!='ril'?'':emblem(k=='ril'?tierOf(val(u),u.id):gTier(k,val(u),u.id),22)+' ';
   const adm=isAdmin&&ADM&&(k=='ril'||GN[k]);
   if(adm){const r=await sb.rpc('admin_list',{p_id:ADM.id,p_pw:ADM.pw});if(!r.error)AU=r.data||[];if(rkTab!==k)return}
-  $('box').innerHTML=head+(error?'<p>불러오지 못했습니다: '+esc(error.message)+'</p>':'<ol class="rkl">'+data.map(u=>'<li class="'+(u.username==myName?'me':'')+'">'+em(u)+esc(u.username)+' · '+val(u)+(GN[k]||k=='ril'?' ril':' 크레딧')+'</li>').join('')+'</ol>')+
+  $('box').innerHTML=head+(error?'<p>불러오지 못했습니다: '+esc(error.message)+'</p>':'<ol class="rkl">'+data.map(u=>'<li class="'+(u.username==myName?'me':'')+'">'+em(u)+nameHTML(u.username,1)+' · '+val(u)+(GN[k]||k=='ril'?' ril':' 크레딧')+'</li>').join('')+'</ol>')+
     (adm?'<h3>랭크 조정 (관리자) · 가입한 모든 회원</h3><input id="rka-q" class="wide" style="width:100%;margin-bottom:6px" placeholder="아이디 검색" value="'+esc(rkaQ)+'" oninput="rkaQ=this.value;rkaList(\''+k+'\')" aria-label="회원 검색"><ol class="rkl" id="rka-l"></ol><p id="rka-m" style="min-height:1.2em"></p>':'')+CL;
   if(adm)rkaList(k)}
 /* 랭킹 보드: 관리자 랭크 조정 */
@@ -749,7 +762,7 @@ const rkaVal=(u,k)=>k=='ril'?(u.ril||0):((u.rils||{})[k]||0);
 function rkaList(k){const el=$('rka-l');if(!el)return;const q=rkaQ.toLowerCase().trim();
   const L=AU.filter(u=>u.username.toLowerCase().includes(q)).sort((a,b)=>rkaVal(b,k)-rkaVal(a,k)).slice(0,30);
   el.innerHTML=L.map(u=>{const v=rkaVal(u,k),t=Math.min(4,Math.floor(v/1000));
-    return '<li>'+emblem(t,22)+' '+(u.banned?'🚫 ':'')+esc(u.username)+' · <b>'+v+'</b> ril · '+TN[t]+'<br>'+
+    return '<li>'+emblem(t,22)+' '+(u.banned?'🚫 ':'')+nameHTML(u.username,1)+' · <b>'+v+'</b> ril · '+TN[t]+'<br>'+
       '<select aria-label="'+esc(u.username)+' 티어로 설정" onchange="if(this.value!==\'\')$(\'rka-'+u.id+'\').value=this.value*1000"><option value="">티어로 설정</option>'+TN.slice(0,5).map((n,i)=>'<option value="'+i+'">'+n+' ('+i*1000+')</option>').join('')+'</select> '+
       '<input id="rka-'+u.id+'" type="number" min="0" value="'+v+'" style="width:100px" aria-label="'+esc(u.username)+' 점수"> '+
       '<button style="min-width:0;padding:6px 12px" onclick="rkaSet(\''+u.id+'\',\''+k+'\')">적용</button></li>'}).join('')||'<li>없음</li>'}
@@ -853,7 +866,7 @@ sdraw();
 /* ===== 1인 게임 공통 ===== */
 function spsec(g,title,ctl){return '<div class="table game" id="g-'+g+'"><h1>'+title+'</h1><div class="name" id="rk-'+g+'"></div><div class="ctl" id="df-'+g+'" style="margin:8px 0"></div>'+
   '<canvas id="cv-'+g+'" class="cv" width="360" height="520" aria-label="'+title+' 게임 화면"></canvas><div class="msg" id="m-'+g+'"></div><div class="ctl">'+ctl+'</div></div>'}
-function spResult(g,lvl,win,bonus,label){if(!me)return;if(win)rankWin2(g,lvl+2,bonus,label);else rankLose2(g,lvl+2)}
+function spResult(g,lvl,win,bonus,label){if(!me)return;tEv({g,win,lvl,label});if(win)rankWin2(g,lvl+2,bonus,label);else rankLose2(g,lvl+2)}
 const vis=g=>$('g-'+g).classList.contains('on');
 let actx=null;function ac(){if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();if(actx.state=='suspended')actx.resume();return actx}
 function mgain(){const a=ac(),g=a.createGain();g.connect(a.destination);return g}
@@ -959,5 +972,133 @@ RULESG.td='<h2>타워 디펜스 룰</h2><ol><li>10웨이브 클리어 시 승리
 TUTS.rhythm=[['리듬 라인','떨어지는 노트가 아래 선에 닿을 때 그 레인을 누르세요.'],['조작','휴대폰은 레인을 터치, PC는 D F J K 키를 써요.'],['판정','PERFECT, GREAT, GOOD, MISS. 정확도 60% 이상이면 클리어예요.']];
 RULESG.rhythm='<h2>리듬 라인 룰</h2><ol><li>약 40초 곡, 난이도별로 BPM·노트 수·낙하 속도가 달라요.</li><li>정확도 = PERFECT 100% · GREAT 70% · GOOD 40%</li><li>승리 5~20 ril + 풀콤보 +10, 정확도 95% 이상 +8 · 85% 이상 +4</li><li>정확도 60% 미만이면 패배(1~10 ril 감점)</li></ol>'+CL;
 TUTS.orbit=[['궤도 리듬','두 행성 중 하나가 다른 행성을 돌아요. 도는 행성이 다음 타일에 닿는 순간 누르면 한 칸 전진!'],['박자','꺾이는 길에서는 박자가 빨라지거나 느려져요. 소리를 잘 들으세요.'],['조작','화면 터치 또는 스페이스. 끝 타일(노란색)까지 가면 클리어예요.']];
+/* ===== 칭호 시스템 ===== */
+const TG=['holdem','omok','roulette','onecard','chess','td','rhythm','orbit'];
+const TGN={holdem:'텍사스 홀덤',omok:'오목',roulette:'러시안 룰렛',onecard:'원카드',chess:'체스',td:'타워 디펜스',rhythm:'리듬 라인',orbit:'궤도 리듬'};
+var TST={},TMT=new Set(),myTi='',mySp='',tReady=false,tOK=true,tDirty=false,tTab=0,TMAP={};
+const tbm=g=>(TST.b||{})[g]||0,tcg=m=>TG.filter(g=>tbm(g)&m).length,tfl=k=>(TST.f||{})[k]?1:0,tgt=c=>((TST.hb||0)>>c)>0?1:0;
+const tmaxRil=()=>Math.max(ril||0,...Object.values(rils||{}).map(x=>+x||0));
+const tvoid=()=>!!me&&(tierOf(ril,me.id)==5||Object.keys(GN).some(g=>gTier(g,(rils||{})[g]||0,me.id)==5));
+const TT=(id,n,c,d,p)=>({id,n,c,d,p});
+const TV=(id,n,c,g)=>TT(id,n,c,TGN[g]+' VIP 컴퓨터 이기기',()=>[tbm(g)>>3&1,1]);
+const TF=(id,n,c,d,k)=>TT(id,n,c,d,()=>[tfl(k),1]);
+const TTL=[
+  TT('cpuhunter','CpuHunter','#9aa6b4','8개 게임 모두에서 컴퓨터를 한 번씩 이기기',()=>[tcg(15),8]),
+  TT('platslayer','PlatinumSlayer','#4fe3d4','8개 게임 모두 플래티넘 이상 컴퓨터 이기기',()=>[tcg(14),8]),
+  TT('masterslayer','MasterSlayer','#b48cff','8개 게임 모두 마스터 이상 컴퓨터 이기기',()=>[tcg(12),8]),
+  TT('vipslayer','VipSlayer','#ff4fd8','8개 게임 모두 VIP 컴퓨터 이기기',()=>[tcg(8),8]),
+  TV('pokerface','PokerFace','#e0473c','holdem'),TV('omoksage','OmokSage','#d9b36a','omok'),TV('luckydevil','LuckyDevil','#ff8a3d','roulette'),
+  TV('cardshark','CardShark','#3fa34d','onecard'),TV('grandmaster','Grandmaster','#ffd66b','chess'),TV('fortress','Fortress','#8fb4ff','td'),
+  TV('rhythmgod','RhythmGod','#ff6b8a','rhythm'),TV('orbitlord','OrbitLord','#6bd4ff','orbit'),
+  TT('rookie','Rookie','#c8d1da','어떤 게임이든 첫 승리',()=>[TST.w||0,1]),
+  TT('veteran','Veteran','#7bd88f','모든 게임 합쳐서 50승',()=>[TST.w||0,50]),
+  TT('champion','Champion','#ffd24a','모든 게임 합쳐서 200승',()=>[TST.w||0,200]),
+  TT('legend','Legend','#ff7a59','모든 게임 합쳐서 500승',()=>[TST.w||0,500]),
+  TT('hotstreak','HotStreak','#ff9a3d','3연승 달성 (모든 게임 통틀어)',()=>[TST.ms||0,3]),
+  TT('unstoppable','Unstoppable','#ff4f4f','10연승 달성 (모든 게임 통틀어)',()=>[TST.ms||0,10]),
+  TT('duelist','Duelist','#6bb8ff','온라인 방·랭크전에서 10승',()=>[TST.ow||0,10]),
+  TT('rankedwarrior','RankedWarrior','#c58bff','랭크 홀덤 대기열 매칭에서 5승',()=>[TST.rw||0,5]),
+  TT('fullhouse','FullHouse','#e8a0c8','홀덤 쇼다운에서 풀하우스 이상 족보로 승리',()=>[tgt(6),1]),
+  TT('quadking','QuadKing','#ffb347','홀덤 쇼다운에서 포카드 이상 족보로 승리',()=>[tgt(7),1]),
+  TT('straightflush','StraightFlush','#7fe6ff','홀덤 쇼다운에서 스트레이트 플러시로 승리',()=>[tgt(8),1]),
+  TF('sniper','Sniper','#f4f4f4','오목에서 7수 이내 속공 승리','sniper'),
+  TF('blitzmate','BlitzMate','#ffe27a','체스에서 20수 이내 체크메이트','blitzmate'),
+  TF('fullcombo','FullCombo','#ff6bd6','리듬 라인에서 풀콤보 클리어','fullcombo'),
+  TF('nomiss','NoMiss','#5fe3ff','궤도 리듬에서 노미스 클리어','nomiss'),
+  TF('untouchable','Untouchable','#9be37a','타워 디펜스에서 한 마리도 놓치지 않고 클리어','untouchable'),
+  TF('ironnerves','IronNerves','#d6d6d6','러시안 룰렛에서 한 번도 회전하지 않고 승리','ironnerves'),
+  TF('luckyseven','LuckySeven','#ff5c5c','카지노 룰렛에서 숫자 베팅 적중','luckyseven'),
+  TT('rich','Rich','#f3d36b','크레딧 10,000 이상 보유',()=>[pc,1e4]),
+  TT('highroller','HighRoller','#ffcf3a','크레딧 100,000 이상 보유',()=>[pc,1e5]),
+  TT('tycoon','Tycoon','#ffb800','크레딧 1,000,000 이상 보유',()=>[pc,1e6]),
+  TT('stockbull','StockBull','#e0473c','가상 주식 실현 수익 +10,000 크레딧',()=>[sprof,1e4]),
+  TT('wallstreet','WallStreet','#4f8be6','가상 주식 실현 수익 +100,000 크레딧',()=>[sprof,1e5]),
+  TT('blacksmith','Blacksmith','#c0c8d6','검 강화 +10 달성',()=>[TST.sw||0,10]),
+  TT('excalibur','Excalibur','#fff3b0','검 강화 +15(최대) 달성',()=>[TST.sw||0,15]),
+  TT('diligent','Diligent','#9fd4a0','돈 벌기 계산 문제 100번 정답',()=>[TST.q||0,100]),
+  TT('regular','Regular','#a9c7ff','출석 보너스 7번 받기',()=>[TST.ab||0,7]),
+  TT('ascended','Ascended','#c9a2ff','아무 게임에서 마스터 티어(4000 ril) 도달',()=>[Math.min(tmaxRil(),4000),4000]),
+  TT('voidwalker','VoidWalker','#ff4fd8','아무 게임에서 보이드(마스터 중 상위 3명) 달성',()=>[tvoid()?1:0,1]),
+  TT('allrounder','AllRounder','#b0e0ff','8개 게임 모두에서 승리 경험',()=>[TG.filter(g=>((TST.gw||{})[g]||0)>0).length,8])
+];
+const SPL=[{id:'admin',n:'admin',c:'#ffffff',cls:'holo',d:'관리자 로그인에 성공하면 자동으로 받는 칭호',sp:1},
+  {id:'adminfriend',n:'AdminFriend',c:'#7fffd4',cls:'holo2',d:'관리자가 직접 주는 칭호',sp:1}];
+const ALLT=TTL.concat(SPL),TTD={};ALLT.forEach(d=>TTD[d.id]=d);
+const spHas=(sp,id)=>String(sp||'').split(',').includes(id);
+const tHas=id=>{const d=TTD[id];return !!d&&(d.sp?spHas(mySp,id):TMT.has(id))};
+function tOf(name){const m=TMAP[name];if(!m||!m.t)return '';const d=TTD[m.t];if(!d)return '';if(d.sp&&!spHas(m.sp,m.t))return '';return m.t}
+const tbadge=d=>'<span class="ttl '+(d.cls||'')+'"'+(d.cls?'':' style="color:'+d.c+'"')+'>['+esc(d.n)+']</span>';
+function nameHTML(name,plain){const t=tOf(name),d=t&&TTD[t];if(!d)return plain?esc(name):'<b>'+esc(name)+'</b>';
+  return tbadge(d)+' <span class="'+(d.cls||'')+'" style="'+(d.cls?'':'color:'+d.c+';')+'font-weight:700">'+esc(name)+'</span>'}
+/* 기록·획득 */
+function tCheck(){if(!me||!tReady)return;const nw=[];
+  for(const d of TTL){if(TMT.has(d.id))continue;let ok=false;try{const v=d.p();ok=v[0]>=v[1]}catch(e){}if(ok){TMT.add(d.id);nw.push(d.n)}}
+  if(nw.length){const msg='🎖️ 칭호 획득: '+nw.join(', ');setTimeout(()=>toast(msg),1800);$('titleBtn').classList.add('dot');tSaveSoon()}}
+function tSaveSoon(){if(!tOK||!me)return;tDirty=true}
+async function tFlush(){if(!tDirty||!tOK||!me||!tReady)return;tDirty=false;
+  const {error}=await sb.from('profiles').update({titles:[...TMT],tstats:TST,title:myTi||''}).eq('id',me.id);if(error)tDirty=true}
+function tFlag(k){if(!me)return;TST.f=TST.f||{};if(!TST.f[k]){TST.f[k]=1;tSaveSoon();tCheck()}}
+function tAdd(k,n){if(!me)return;TST[k]=(TST[k]||0)+n;tSaveSoon();tCheck()}
+function tMax(k,v){if(!me)return;if(v>(TST[k]||0)){TST[k]=v;tSaveSoon();tCheck()}}
+function tEv(e){if(!me)return;const g=e.g;
+  if(e.win){TST.w=(TST.w||0)+1;TST.s=(TST.s||0)+1;TST.ms=Math.max(TST.ms||0,TST.s);TST.gw=TST.gw||{};TST.gw[g]=(TST.gw[g]||0)+1;
+    if(typeof e.lvl=='number'&&e.lvl>=0){TST.b=TST.b||{};TST.b[g]=(TST.b[g]||0)|(1<<e.lvl)}
+    if(e.online)TST.ow=(TST.ow||0)+1;if(e.ranked)TST.rw=(TST.rw||0)+1;
+    if(g=='holdem'&&e.cat>=0)TST.hb=(TST.hb||0)|(1<<e.cat);
+    const lb=String(e.label||(e.how&&e.how[1])||''),bn=e.how?+e.how[0]||0:0;TST.f=TST.f||{};
+    const ff=k=>{TST.f[k]=1};
+    if(g=='omok'&&bn>=15)ff('sniper');if(g=='chess'&&bn>=15)ff('blitzmate');
+    if(lb.includes('FULL COMBO'))ff('fullcombo');if(lb.includes('노미스'))ff('nomiss');if(lb.includes('무손실'))ff('untouchable');
+    if(g=='roulette'&&lb.includes('회전 없이'))ff('ironnerves')}
+  else{TST.l=(TST.l||0)+1;TST.s=0}
+  tSaveSoon();tCheck()}
+/* 불러오기 */
+async function loadTM(){try{const a=await sb.from('profiles').select('username,title,special').neq('title','').limit(2000),
+    b=await sb.from('profiles').select('username,title,special').neq('special','').limit(2000);
+    if(a.error||b.error)return;const M={};[...(a.data||[]),...(b.data||[])].forEach(r=>{M[r.username]={t:r.title||'',sp:r.special||''}});
+    TMAP=M;if(myName)TMAP[myName]={t:myTi||'',sp:mySp||''};if(!$('chat').hidden)chRender()}catch(e){}}
+async function loadTitles(){tReady=false;const {data,error}=await sb.from('profiles').select('title,titles,tstats,special').eq('id',me.id).maybeSingle();
+  if(error||!data){tOK=false;TMT=new Set();TST={};myTi='';mySp=''}
+  else{tOK=true;TMT=new Set(Array.isArray(data.titles)?data.titles.filter(x=>TTD[x]&&!TTD[x].sp):[]);TST=data.tstats&&typeof data.tstats=='object'?data.tstats:{};mySp=data.special||'';myTi=data.title||''}
+  if(myTi&&!tHas(myTi))myTi='';TMAP[myName]={t:myTi,sp:mySp};tReady=true;tCheck();loadTM()}
+function tReset(){TST={};TMT=new Set();myTi='';mySp='';tReady=false;tOK=true;tDirty=false;TMAP={};$('titleBtn').classList.remove('dot')}
+/* 장착·수신 */
+function tCos(name,t){if(name===myName)return;TMAP[name]={...(TMAP[name]||{}),t}}
+function tRecv(p){if(!p||!p.name)return;tCos(String(p.name),String(p.t||''));if(!$('chat').hidden)chRender()}
+function tEquip(id){if(id&&!tHas(id))return;myTi=id||'';TMAP[myName]={...(TMAP[myName]||{}),t:myTi,sp:mySp};tDirty=tOK;
+  ch?.send({type:'broadcast',event:'ttl',payload:{name:myName,t:myTi}});tFlush();tShow();if(!$('chat').hidden)chRender()}
+async function tGot(){const before=mySp;await loadTitles();
+  if(!spHas(before,'adminfriend')&&spHas(mySp,'adminfriend')){myTi='adminfriend';TMAP[myName]={t:myTi,sp:mySp};tDirty=tOK;tFlush();toast('🎖️ AdminFriend 칭호를 받았어요!')}}
+function spRecv(p){loadTM();if(me&&p&&p.id===me.id)tGot()}
+/* 관리자 */
+async function grantAdmin(){if(!me||!ADM)return;const had=spHas(mySp,'admin');
+  const {error}=await sb.rpc('admin_special',{p_id:ADM.id,p_pw:ADM.pw,target:me.id,p_name:'admin',p_on:true});
+  if(error){toast('admin 칭호를 줄 수 없어요. supabase-titles.sql을 실행했는지 확인하세요.');return}
+  if(!had)mySp=(mySp?mySp+',':'')+'admin';
+  if(!had){myTi='admin';tDirty=tOK;toast('👑 admin 칭호를 받았어요!')}
+  TMAP[myName]={t:myTi,sp:mySp};tFlush();ch?.send({type:'broadcast',event:'sp',payload:{id:me.id}});if(!$('chat').hidden)chRender()}
+const afLabel=name=>spHas((TMAP[name]||{}).sp,'adminfriend')?'관리자 친구 칭호 회수':'관리자 친구 칭호 주기';
+async function afToggle(id){const u=AU.find(x=>x.id===id);if(!u||!ADM)return;const m=$('ue-m'),has=spHas((TMAP[u.username]||{}).sp,'adminfriend');m.textContent='처리 중…';
+  const {error}=await sb.rpc('admin_special',{p_id:ADM.id,p_pw:ADM.pw,target:id,p_name:'adminfriend',p_on:!has});
+  if(error){m.textContent='실패: '+error.message+' (supabase-titles.sql을 실행했는지 확인하세요)';return}
+  const cur=(TMAP[u.username]||{}),sp=String(cur.sp||'').split(',').filter(x=>x&&x!='adminfriend').concat(has?[]:['adminfriend']).join(',');
+  TMAP[u.username]={t:has&&cur.t=='adminfriend'?'':(cur.t||''),sp};
+  if(me&&id===me.id){mySp=sp;if(has&&myTi=='adminfriend')myTi=''}
+  ch?.send({type:'broadcast',event:'sp',payload:{id}});
+  if($('af-b'))$('af-b').textContent=afLabel(u.username);m.textContent=has?u.username+' 님의 AdminFriend 칭호를 회수했어요.':u.username+' 님에게 AdminFriend 칭호를 줬어요.'}
+/* 칭호 창 */
+function tShow(tab){if(tab!==undefined)tTab=tab;$('titleBtn').classList.remove('dot');
+  const own=ALLT.filter(d=>tHas(d.id)),eq=myTi&&tHas(myTi)?TTD[myTi]:null,btn=d=>'<button style="min-width:0;padding:6px 12px" onclick="tEquip(\''+(myTi==d.id?'':d.id)+'\')">'+(myTi==d.id?'해제':'장착')+'</button>';
+  let h='<h2>칭호</h2><div class="pot">장착 중: '+(eq?tbadge(eq):'없음')+'</div>'+
+    (tReady&&!tOK?'<p style="color:#e0473c;font-size:.85rem">칭호를 저장할 공간이 없어서 이번 접속 동안만 유지돼요. Supabase에서 supabase-titles.sql을 실행해 주세요.</p>':'')+
+    '<div class="ctl" style="margin:8px 0">'+['내 칭호 ('+own.length+')','모든 칭호 ('+ALLT.length+')'].map((x,i)=>'<button class="'+(tTab==i?'sel':'')+'" style="min-width:0;padding:6px 12px" onclick="tShow('+i+')">'+x+'</button>').join('')+'</div>';
+  if(tTab==0)h+=own.length?own.map(d=>'<div class="tli"><div>'+tbadge(d)+'<small>'+esc(d.d)+'</small></div>'+btn(d)+'</div>').join(''):'<p>아직 얻은 칭호가 없어요. 모든 칭호 탭에서 조건을 확인해 보세요.</p>';
+  else h+=ALLT.map(d=>{const got=tHas(d.id);let pr='';if(!got&&d.p){const v=d.p();pr=' · '+Math.max(0,Math.min(v[0],v[1])).toLocaleString('ko-KR')+' / '+v[1].toLocaleString('ko-KR')}
+    return '<div class="tli" style="'+(got?'':'opacity:.7')+'"><div>'+(got?'✔ ':'🔒 ')+tbadge(d)+'<small>'+esc(d.d)+pr+'</small></div>'+(got?btn(d):'')+'</div>'}).join('');
+  $('box').innerHTML=h+CL;openOv()}
+$('titleBtn').onclick=()=>tShow(0);
+setInterval(()=>{if(me){tCheck();tFlush()}},3000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)tFlush()});
+
 RULESG.orbit='<h2>궤도 리듬 룰</h2><ol><li>놓치면 목숨 −1 (골드 5 · 플래티넘 3 · 마스터 2 · VIP 1)</li><li>난이도가 높을수록 BPM이 빠르고, 꺾임이 많고, 판정이 엄격해요.</li><li>승리 5~20 ril + 노미스 +10, 퍼펙트 80% 이상 +5</li><li>목숨이 0이 되면 패배(1~10 ril 감점)</li></ol>'+CL;
 </script></body></html>
