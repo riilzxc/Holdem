@@ -101,6 +101,8 @@ select{width:auto!important}
 @media (prefers-reduced-motion:reduce){.holo,.holo2{animation:none}}
 .nb{position:fixed;top:calc(env(safe-area-inset-top,0px) + 58px);left:50%;transform:translateX(-50%);width:min(460px,calc(100% - 20px));max-height:50vh;overflow:auto;background:var(--bg);border:2px solid var(--rim);border-radius:12px;padding:12px 14px;z-index:9;box-shadow:0 6px 24px #000a;text-align:left;line-height:1.5}
 .nb[hidden]{display:none}.nb h3{margin:0 0 2px;font-size:1.05rem;color:var(--rim)}.nb p{white-space:pre-wrap;margin:6px 0}
+.crb{position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 114px);z-index:5;min-width:0}
+.crl{margin:14px 0;text-align:center}.crl .holo{display:block;font-size:1.15rem;line-height:1.7;margin:10px 0}
 .tli{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #b8893e44}.tli small{display:block;opacity:.8;line-height:1.35}
 </style></head><body>
 <div class="auth" id="auth"><div class="box"><h2>홀덤 테이블</h2>
@@ -113,6 +115,7 @@ select{width:auto!important}
 <button class="bl3" id="titleBtn">칭호</button>
 <button class="bc" id="rankBtn">랭킹</button>
 <button class="chatb" id="chatBtn">채팅</button>
+<button class="crb" id="creditBtn">개발 지원</button>
 <div class="toast" id="toast" role="status"></div>
 <div class="nb" id="nb" role="alert" hidden></div>
 <div class="chat" id="chat" hidden><div class="chtabs"><button id="tabAll" class="on">전체</button><button id="tabRoom">방</button><button id="chatX" aria-label="채팅 닫기">✕</button></div>
@@ -1105,6 +1108,8 @@ function tShow(tab){if(tab!==undefined)tTab=tab;$('titleBtn').classList.remove('
     return '<div class="tli" style="'+(got?'':'opacity:.7')+'"><div>'+(got?'✔ ':'🔒 ')+tbadge(d)+'<small>'+esc(d.d)+pr+'</small></div>'+(got?btn(d):'')+'</div>'}).join('');
   $('box').innerHTML=h+CL;openOv()}
 $('titleBtn').onclick=()=>tShow(0);
+$('creditBtn').onclick=()=>{$('box').innerHTML='<h2>개발 지원</h2><div class="crl">'+
+  ['개발 승인  :  상현중학교 교사 강대은','아이디어  :  상현중학교 학생 임경민, 차지후, 박제윤, 임세준','개발자  :  상현중학교 학생 김민재'].map(t=>'<span class="holo" style="white-space:pre-wrap">'+esc(t)+'</span>').join('')+'</div>'+CL;openOv()};
 setInterval(()=>{if(me){tCheck();tFlush()}},3000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)tFlush()});
 
