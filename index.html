@@ -223,7 +223,7 @@ $('fold').onclick=()=>act('fold');$('call').onclick=()=>act('call');$('raise').o
 const RANKS=[['로열 플러시','A♥ K♥ Q♥ J♥ 10♥','같은 무늬 A-K-Q-J-10'],['스트레이트 플러시','9♠ 8♠ 7♠ 6♠ 5♠','같은 무늬 연속 5장'],['포카드','A♠ A♥ A♦ A♣ K♥','같은 숫자 4장'],['풀하우스','A♠ A♥ A♦ K♣ K♥','트리플 + 원페어'],['플러시','A♦ J♦ 8♦ 4♦ 2♦','같은 무늬 5장'],['스트레이트','10♣ 9♦ 8♠ 7♥ 6♣','연속된 숫자 5장 (무늬 무관)'],['트리플','Q♠ Q♥ Q♦ 7♣ 2♥','같은 숫자 3장'],['투페어','J♠ J♥ 4♦ 4♣ A♥','페어 2개'],['원페어','10♠ 10♥ K♦ 6♣ 3♥','같은 숫자 2장'],['하이카드','A♠ J♥ 8♦ 5♣ 2♥','아무 조합도 없을 때 가장 높은 카드']];
 const mini=s=>'<div class="mini">'+s.split(' ').map(c=>'<span class="'+(/[♥♦]/.test(c)?'r':'')+'">'+c+'</span>').join('')+'</div>';
 const RULES='<h2>텍사스 홀덤 룰</h2><ol><li>각자 개인 카드 2장을 받습니다.</li><li>블라인드: 나 10(스몰), 컴퓨터 20(빅)을 먼저 냅니다.</li><li>베팅은 프리플롭 → 플롭(공용 3장) → 턴(1장) → 리버(1장) 순서로 4번 진행됩니다.</li><li>차례마다 폴드(포기), 체크/콜(따라가기), 레이즈(올리기) 중 하나를 고릅니다.</li><li>리버까지 남으면 쇼다운: 개인 2장 + 공용 5장 중 가장 좋은 5장으로 비교합니다.</li><li>높은 족보가 팟을 가져가고, 같으면 높은 숫자로 가립니다.</li></ol><h3>족보 (높은 순)</h3>'+RANKS.map(r=>'<div class="rk"><b>'+r[0]+'</b><div>'+mini(r[1])+'<small>'+r[2]+'</small></div></div>').join('')+'<div class="row"><span></span><button onclick="closeOv()">닫기</button></div>';
-const TUT=[['환영합니다','가상 크레딧 1,000으로 컴퓨터와 1대1 홀덤을 칩니다. 진짜 돈은 쓰이지 않아요.'],['내 카드','아래쪽 2장이 내 카드입니다. 컴퓨터 카드는 쇼다운 때만 공개돼요.'],['공용 카드','가운데에 공용 카드가 플롭 3장, 턴 1장, 리버 1장 순서로 깔립니다.'],['베팅하기','폴드는 이번 판 포기, 체크/콜은 상대 베팅만큼 따라가기, 레이즈는 입력한 금액만큼 더 올리기입니다.'],['승부','리버까지 가면 족보로 승자를 가립니다. 족보는 오른쪽 위 ‘룰 · 족보’에서 언제든 볼 수 있어요.'],['다음 판','판이 끝나면 ‘다음 판’을 누르세요. 크레딧이 바닥나면 다시 받을 수 있습니다.']];
+const TUT=[['환영합니다','처음 가입하면 크레딧 9,900을 받아요. 가상 크레딧으로 컴퓨터와 1대1 홀덤을 칩니다. 진짜 돈은 쓰이지 않아요.'],['내 카드','아래쪽 2장이 내 카드입니다. 컴퓨터 카드는 쇼다운 때만 공개돼요.'],['공용 카드','가운데에 공용 카드가 플롭 3장, 턴 1장, 리버 1장 순서로 깔립니다.'],['베팅하기','폴드는 이번 판 포기, 체크/콜은 상대 베팅만큼 따라가기, 레이즈는 입력한 금액만큼 더 올리기입니다.'],['승부','리버까지 가면 족보로 승자를 가립니다. 족보는 오른쪽 위 ‘룰 · 족보’에서 언제든 볼 수 있어요.'],['다음 판','판이 끝나면 ‘다음 판’을 누르세요. 크레딧이 바닥나면 다시 받을 수 있습니다.']];
 let ti=0;
 function tut(){const T=TUTS[cur],t=T[ti];$('box').innerHTML='<h2>'+t[0]+' <small>('+(ti+1)+'/'+T.length+')</small></h2><p>'+t[1]+'</p><div class="row"><button onclick="ti--;tut()" '+(ti?'':'disabled')+'>이전</button>'+(ti<T.length-1?'<button onclick="ti++;tut()">다음</button>':'<button onclick="closeOv()">시작하기</button>')+'</div>'}
 function openOv(){$('ov').classList.add('on');$('box').querySelector('button:not(:disabled)')?.focus()}
@@ -288,7 +288,7 @@ async function loadMe(user){
   let {data,error}=await sb.from('profiles').select('username,credits,last_bonus,ril,rils,banned,stocks,stock_profit').eq('id',user.id).maybeSingle();
   if(error){umsg('크레딧을 불러오지 못했습니다: '+error.message);return}
   if(!data){const name=(user.email||'').split('@')[0];
-    const r=await sb.from('profiles').insert({id:user.id,username:name,credits:1000}).select('username,credits').single();
+    const r=await sb.from('profiles').insert({id:user.id,username:name,credits:9900}).select('username,credits').single();
     if(r.error){umsg('프로필 생성 실패: '+r.error.message);return}data=r.data}
   if(data.banned){await sb.auth.signOut();umsg('관리자에 의해 이용이 정지된 계정입니다.');return}
   me=user;myName=data.username;ril=data.ril||0;rils=data.rils||{};stk=data.stocks||{};sprof=data.stock_profit||0;lastBonus=data.last_bonus;pc=data.credits;saved=pc;bc=1000;joinPresence();
