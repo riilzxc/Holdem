@@ -99,6 +99,8 @@ select{width:auto!important}
 @keyframes holoP{from{background-position:0% 50%}to{background-position:100% 50%}}
 @keyframes holoH{from{filter:hue-rotate(0deg)}to{filter:hue-rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.holo,.holo2{animation:none}}
+.nb{position:fixed;top:calc(env(safe-area-inset-top,0px) + 58px);left:50%;transform:translateX(-50%);width:min(460px,calc(100% - 20px));max-height:50vh;overflow:auto;background:var(--bg);border:2px solid var(--rim);border-radius:12px;padding:12px 14px;z-index:9;box-shadow:0 6px 24px #000a;text-align:left;line-height:1.5}
+.nb[hidden]{display:none}.nb h3{margin:0 0 2px;font-size:1.05rem;color:var(--rim)}.nb p{white-space:pre-wrap;margin:6px 0}
 .tli{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #b8893e44}.tli small{display:block;opacity:.8;line-height:1.35}
 </style></head><body>
 <div class="auth" id="auth"><div class="box"><h2>홀덤 테이블</h2>
@@ -112,6 +114,7 @@ select{width:auto!important}
 <button class="bc" id="rankBtn">랭킹</button>
 <button class="chatb" id="chatBtn">채팅</button>
 <div class="toast" id="toast" role="status"></div>
+<div class="nb" id="nb" role="alert" hidden></div>
 <div class="chat" id="chat" hidden><div class="chtabs"><button id="tabAll" class="on">전체</button><button id="tabRoom">방</button><button id="chatX" aria-label="채팅 닫기">✕</button></div>
 <div class="chlog" id="chlog" aria-live="polite"></div><form class="chin" id="chform"><input id="chmsg" maxlength="200" placeholder="@아이디 로 멘션" aria-label="메시지"><button id="chsend" type="submit">보내기</button></form></div>
 <button class="top tl" id="tutBtn">튜토리얼</button>
@@ -313,7 +316,7 @@ function joinPresence(){if(ch)sb.removeChannel(ch);
   ch.on('presence',{event:'sync'},()=>{if(isAdmin)renderOnline()})
     .on('broadcast',{event:'chat'},({payload})=>chAdd('all',payload))
     .on('broadcast',{event:'settings'},({payload})=>applySetting(payload.key,payload.value))
-    .on('broadcast',{event:'notice'},({payload})=>{toast('📢 새 공지: '+String(payload.title||''));$('noticeBtn').classList.add('dot')})
+    .on('broadcast',{event:'notice'},()=>nLive())
     .on('broadcast',{event:'admin-sync'},({payload})=>{if(me&&payload.id===me.id)adminSync(payload)})
     .on('broadcast',{event:'admin-credits'},({payload})=>{if(me&&payload.id===me.id)applyC(payload.credits)})
     .on('broadcast',{event:'ttl'},({payload})=>tRecv(payload))
@@ -785,6 +788,11 @@ async function nshow(){$('noticeBtn').classList.remove('dot');$('box').innerHTML
 async function nCheck(){const {data}=await sb.from('notices').select('id').order('id',{ascending:false}).limit(1);if(!data||!data[0])return;
   let seen=0;try{seen=+localStorage.getItem('seenNotice')||0}catch(e){}if(data[0].id>seen)nshow()}
 $('noticeBtn').onclick=nshow;
+/* 공지가 올라오면 접속 중인 모두에게 내용을 바로 보여줌 (내용은 DB에서 읽어 와서 위조 방지) */
+async function nLive(){if(!me)return;const {data}=await sb.from('notices').select('id,title,body,created_at').order('id',{ascending:false}).limit(1);const n=data&&data[0];if(!n)return;
+  try{localStorage.setItem('seenNotice',n.id)}catch(e){}$('noticeBtn').classList.remove('dot');
+  $('nb').innerHTML='<h3>📢 '+esc(n.title)+'</h3><small>'+new Date(n.created_at).toLocaleString('ko-KR')+'</small><p>'+esc(n.body||'')+'</p><div style="text-align:right"><button style="min-width:0;padding:6px 14px" onclick="$(\'nb\').hidden=true">확인</button></div>';
+  $('nb').hidden=false;$('nb').scrollTop=0}
 
 /* ===== 컴퓨터 난이도 파라미터 (관리자 조정, 저장됨) ===== */
 var AIP={holdem:{sims:[0,0,120,150],peek:[0,0,0,1],noise:[.4,0,.12,.05]},chess:{depth:[1,1,2,3],noise:[150,30,5,2]},
