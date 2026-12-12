@@ -107,7 +107,7 @@ select{width:auto!important}
 .cvw{position:relative;max-width:min(100%,720px);margin:6px auto}.cvl{max-width:none;width:100%;height:auto;aspect-ratio:16/9}
 .rot{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#000d;color:#fff;font-weight:700;font-size:1.15rem;border-radius:10px;text-align:center;padding:12px}.rot[hidden]{display:none}
 .sgl{max-width:100%}
-.ytw{display:none;max-width:min(100%,360px);margin:8px auto;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000}.ytw.on{display:block}.ytw iframe{width:100%;height:100%;display:block;border:0}
+.ytw{display:block;min-height:120px;max-width:min(100%,360px);margin:8px auto;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000}.ytw.on{display:block}.ytw iframe{width:100%;height:100%;display:block;border:0}
 .bl3{position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 114px);z-index:5;min-width:0}
 .ttl{font-weight:700;font-size:.85em}
 .holo,.holo2,.holo3,.holo4{display:inline-block;font-weight:700;background-size:300% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
@@ -1312,18 +1312,26 @@ function songOpts(){if(!SONGS)return;['rhythm','orbit'].forEach(g=>{const el=$('
 function syncLoad(g){const x=SONGS&&SONGS[SELG[g]],el=$('of-'+g);if(!el)return;let v=0;try{v=localStorage.getItem('sync:'+(x?x.id:''))||0}catch(e){}el.value=v}
 ['rhythm','orbit'].forEach(g=>{const el=$('of-'+g);if(el)el.addEventListener('input',()=>{const x=SONGS&&SONGS[SELG[g]];if(x)try{localStorage.setItem('sync:'+x.id,el.value)}catch(e){}})});
 window.onYouTubeIframeAPIReady=()=>{YAPI=2;YQ.splice(0).forEach(f=>f())};
-function ytLoad(){return new Promise(ok=>{if(window.YT&&YT.Player)return ok();YQ.push(ok);if(!YAPI){YAPI=1;const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';document.head.appendChild(sc)}})}
+const ytErr=c=>c==2?'영상 주소가 올바르지 않아요.':c==5?'플레이어 오류가 났어요. 다시 시도해주세요.':c==100?'영상을 찾을 수 없어요(삭제되었거나 비공개).':(c==101||c==150)?'이 영상은 퍼가기가 막혀 있어요. 다른 영상을 연결해주세요.':c==153?'유튜브가 이 주소에서의 재생을 막았어요(153). 파일로 열지 말고 https 사이트 주소로 접속해주세요.':'영상을 재생하지 못했어요. (오류 '+c+')';
+function ytLoad(){return new Promise((ok,no)=>{if(window.YT&&YT.Player)return ok();
+  const fn=()=>{clearTimeout(to);ok()},to=setTimeout(()=>{YAPI=0;const i=YQ.indexOf(fn);if(i>=0)YQ.splice(i,1);no(new Error('유튜브 플레이어를 불러오지 못했어요. 광고 차단 프로그램을 끄거나 인터넷 연결을 확인한 뒤 다시 눌러주세요.'))},10000);
+  YQ.push(fn);if(!YAPI){YAPI=1;document.querySelectorAll('script[data-yt]').forEach(x=>x.remove());const sc=document.createElement('script');sc.dataset.yt=1;sc.src='https://www.youtube.com/iframe_api';sc.onerror=()=>{YAPI=0};document.head.appendChild(sc)}})}
 async function ytPlayer(g){await ytLoad();if(YP[g])return YP[g];if(YMK[g])return YMK[g];
-  return YMK[g]=new Promise(ok=>{const p=new YT.Player('yt-'+g,{width:'100%',height:'100%',playerVars:{playsinline:1,controls:1,rel:0,modestbranding:1,iv_load_policy:3,fs:0},
-    events:{onReady:()=>{YP[g]=p;$('ytw-'+g).classList.add('on');ok(p)},onStateChange:e=>ytState(g,e.data),onError:()=>{const s=YS[g];if(s&&s.onErr)s.onErr()}}})})}
+  const w=$('ytw-'+g);if(w)w.innerHTML='<div id="yt-'+g+'"></div>';
+  return YMK[g]=new Promise((ok,no)=>{const to=setTimeout(()=>{YMK[g]=null;no(new Error('플레이어 준비가 오래 걸려요. 새로고침한 뒤 다시 시도해주세요.'))},12000);
+    const p=new YT.Player('yt-'+g,{width:'100%',height:'100%',playerVars:{playsinline:1,controls:1,rel:0,modestbranding:1,iv_load_policy:3,fs:0},
+      events:{onReady:()=>{clearTimeout(to);YP[g]=p;ok(p)},onStateChange:e=>ytState(g,e.data),onError:e=>{const s=YS[g];if(s&&s.onErr)s.onErr(e.data)}}})})}
 function ytState(g,st){const s=YS[g];if(!s)return;if(st===1){s.play=true;s.ended=0;if(s.onPlay){const f=s.onPlay;s.onPlay=null;f()}}else if(st===0){s.play=false;s.ended=1}else s.play=false}
 function ytNow(g){const p=YP[g],s=YS[g];if(!p||!s)return 0;let t=s.t;try{t=p.getCurrentTime()}catch(e){}const np=performance.now();if(t!==s.t){s.t=t;s.p=np}return s.play?s.t+(np-s.p)/1000:s.t}
 async function ytStart(g,sg){const m=YTM[sg.id];if(!m||!m.v)throw new Error('이 곡은 아직 유튜브 영상이 연결되지 않았어요. 관리자 패널에서 연결해주세요.');
-  const p=await ytPlayer(g);YS[g]={t:0,p:performance.now(),play:false,ended:0};const s=YS[g];
-  await new Promise((ok,no)=>{const to=setTimeout(()=>{s.onPlay=s.onErr=null;no(new Error('영상을 재생하지 못했어요. 다시 눌러보세요.'))},12000);
-    s.onPlay=()=>{clearTimeout(to);ok()};s.onErr=()=>{clearTimeout(to);s.onPlay=null;no(new Error('이 영상은 퍼가기가 막혀 있어요. 다른 영상을 연결해주세요.'))};
-    p.loadVideoById({videoId:m.v,startSeconds:0})});s.t=0;s.p=performance.now()}
-setInterval(()=>{for(const g of['rhythm','orbit'])if(SONGS&&vis(g)&&!YP[g]&&!YMK[g])ytPlayer(g)},800);
+  const msg=t=>{const el=$('m-'+g);if(el)el.textContent=t};msg('플레이어를 준비하는 중…');
+  const p=await ytPlayer(g);YS[g]={t:0,p:performance.now(),play:false,ended:0};const s=YS[g];msg('영상을 불러오는 중…');
+  await new Promise((ok,no)=>{const hint=setTimeout(()=>msg('자동 재생이 막혔어요. 아래 영상의 ▶ 버튼을 직접 눌러주세요.'),3500),
+      to=setTimeout(()=>{clean();no(new Error('영상이 시작되지 않았어요. 아래 영상을 눌러 재생되는지 확인하세요.'))},60000),
+      clean=()=>{clearTimeout(hint);clearTimeout(to);s.onPlay=s.onErr=null};
+    s.onPlay=()=>{clean();ok()};s.onErr=c=>{clean();no(new Error(ytErr(c)))};p.loadVideoById({videoId:m.v,startSeconds:0})});
+  s.t=0;s.p=performance.now()}
+setInterval(()=>{for(const g of['rhythm','orbit'])if(SONGS&&vis(g)&&!YP[g]&&!YMK[g])ytPlayer(g).catch(()=>{})},800);
 /* ===== 관리자: 곡 ↔ 유튜브 영상 연결 ===== */
 function ytHTML(){setTimeout(ytFill,0);return '<h3>곡 유튜브 영상 연결</h3><p style="font-size:.85rem;opacity:.8">링크 또는 영상 ID를 붙여넣어요. 영상의 곡 시작이 원곡과 다르면 보정(초)을 넣으세요(영상이 늦게 시작하면 +).</p><div id="ytbox" style="max-height:260px;overflow:auto">불러오는 중…</div>'}
 async function ytFill(){for(let i=0;i<40&&!SONGS;i++){loadSongs();await new Promise(r=>setTimeout(r,150))}const el=$('ytbox');if(!el)return;
