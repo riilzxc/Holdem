@@ -91,6 +91,18 @@ select{width:auto!important}
 .bl2{position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 62px);z-index:5;min-width:0}.dot::after{content:" ●";color:#e0473c}
 .aipt td,.aipt th{padding:2px 4px;font-size:.8rem;text-align:left}.aipt input{width:64px;padding:4px}
 .bl{position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);z-index:5;min-width:0}
+.bl4{position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 166px);z-index:5;min-width:0}
+.ham,.hamm{display:none}
+.hamm{position:fixed;top:calc(env(safe-area-inset-top,0px) + 56px);left:8px;width:min(300px,calc(100% - 16px));grid-template-columns:1fr 1fr;gap:6px;z-index:7;background:var(--bg);border:2px solid var(--rim);border-radius:10px;padding:8px}
+.hamm.on{display:grid}.hamm button{min-width:0;padding:10px 6px}
+@media (max-width:640px){
+  .ham{display:block;position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:8px;z-index:6;min-width:0;padding:8px 12px}
+  .bl,.bl2,.bl3,.bl4,.bc,.chatb,.crb,.br{display:none}
+  .top{padding:8px 10px;font-size:.85rem}
+  #tutBtn{left:62px}#ruleBtn{right:8px}#menuBtn{left:auto;right:58px;transform:none}
+  .menu{left:auto;right:8px;transform:none}
+  body{padding-bottom:16px}
+}
 .bl3{position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 114px);z-index:5;min-width:0}
 .ttl{font-weight:700;font-size:.85em}
 .holo,.holo2{display:inline-block;font-weight:700;background-size:300% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
@@ -113,6 +125,7 @@ select{width:auto!important}
 <button class="bl" id="logout">로그아웃</button>
 <button class="bl2" id="noticeBtn">공지</button>
 <button class="bl3" id="titleBtn">칭호</button>
+<button class="bl4" id="patchBtn">패치노트</button>
 <button class="bc" id="rankBtn">랭킹</button>
 <button class="chatb" id="chatBtn">채팅</button>
 <button class="crb" id="creditBtn">개발 지원</button>
@@ -120,6 +133,8 @@ select{width:auto!important}
 <div class="nb" id="nb" role="alert" hidden></div>
 <div class="chat" id="chat" hidden><div class="chtabs"><button id="tabAll" class="on">전체</button><button id="tabRoom">방</button><button id="chatX" aria-label="채팅 닫기">✕</button></div>
 <div class="chlog" id="chlog" aria-live="polite"></div><form class="chin" id="chform"><input id="chmsg" maxlength="200" placeholder="@아이디 로 멘션" aria-label="메시지"><button id="chsend" type="submit">보내기</button></form></div>
+<button class="ham" id="hamBtn" aria-label="설정 메뉴" aria-expanded="false">☰</button>
+<div class="hamm" id="hamm"></div>
 <button class="top tl" id="tutBtn">튜토리얼</button>
 <button class="top tr" id="ruleBtn">룰</button>
 <button class="top tc" id="menuBtn" aria-expanded="false">다른 게임</button>
@@ -296,7 +311,7 @@ async function loadMe(user){
   if(data.banned){await sb.auth.signOut();umsg('관리자에 의해 이용이 정지된 계정입니다.');return}
   me=user;myName=data.username;ril=data.ril||0;rils=data.rils||{};stk=data.stocks||{};sprof=data.stock_profit||0;lastBonus=data.last_bonus;pc=data.credits;saved=pc;bc=1000;joinPresence();
   $('auth').classList.add('off');$('logout').textContent=data.username+' 로그아웃';
-  newHand();syncC();sdraw();loadTop();chLoad('all');Object.keys(GN).forEach(loadTop2);nCheck();loadSettings();loadTitles();
+  newHand();syncC();sdraw();loadTop();chLoad('all');Object.keys(GN).forEach(loadTop2);nCheck();pCheck();loadSettings();loadTitles();
 }
 $('signup').onclick=async()=>{const id=$('uid').value.trim(),pw=$('upw').value;
   if(!/^[a-zA-Z0-9._]{3,20}$/.test(id)){umsg('아이디는 영문·숫자·점·밑줄 3~20자로 입력하세요.');return}
@@ -320,6 +335,7 @@ function joinPresence(){if(ch)sb.removeChannel(ch);
     .on('broadcast',{event:'chat'},({payload})=>chAdd('all',payload))
     .on('broadcast',{event:'settings'},({payload})=>applySetting(payload.key,payload.value))
     .on('broadcast',{event:'notice'},()=>nLive())
+    .on('broadcast',{event:'patch'},()=>{if(me){$('patchBtn').classList.add('dot');toast('🛠 새 패치노트가 올라왔어요')}})
     .on('broadcast',{event:'admin-sync'},({payload})=>{if(me&&payload.id===me.id)adminSync(payload)})
     .on('broadcast',{event:'admin-credits'},({payload})=>{if(me&&payload.id===me.id)applyC(payload.credits)})
     .on('broadcast',{event:'ttl'},({payload})=>tRecv(payload))
@@ -1114,4 +1130,23 @@ setInterval(()=>{if(me){tCheck();tFlush()}},3000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)tFlush()});
 
 RULESG.orbit='<h2>궤도 리듬 룰</h2><ol><li>놓치면 목숨 −1 (골드 5 · 플래티넘 3 · 마스터 2 · VIP 1)</li><li>난이도가 높을수록 BPM이 빠르고, 꺾임이 많고, 판정이 엄격해요.</li><li>승리 5~20 ril + 노미스 +10, 퍼펙트 80% 이상 +5</li><li>목숨이 0이 되면 패배(1~10 ril 감점)</li></ol>'+CL;
+
+/* ===== 패치노트 ===== */
+async function pshow(){$('patchBtn').classList.remove('dot');$('box').innerHTML='<h2>패치노트</h2><p>불러오는 중…</p>'+CL;openOv();
+  const {data,error}=await sb.from('patchnotes').select('id,version,title,body,created_at').order('id',{ascending:false}).limit(20);
+  if(error){$('box').innerHTML='<h2>패치노트</h2><p>불러오지 못했습니다.</p>'+CL;return}
+  if(data[0])try{localStorage.setItem('seenPatch',data[0].id)}catch(e){}
+  $('box').innerHTML='<h2>패치노트</h2>'+(data.length?data.map(n=>'<h3>'+(n.version?'<span style="color:var(--rim)">'+esc(n.version)+'</span> · ':'')+esc(n.title)+'</h3><small>'+new Date(n.created_at).toLocaleDateString('ko-KR')+'</small><p style="white-space:pre-wrap">'+esc(n.body)+'</p>').join(''):'<p>아직 패치노트가 없어요.</p>')+CL}
+async function pCheck(){const {data}=await sb.from('patchnotes').select('id').order('id',{ascending:false}).limit(1);if(!data||!data[0])return;
+  let seen=0;try{seen=+localStorage.getItem('seenPatch')||0}catch(e){}if(data[0].id>seen)$('patchBtn').classList.add('dot')}
+$('patchBtn').onclick=pshow;
+/* ===== 모바일 ☰ 설정 메뉴 ===== */
+const HAM=['noticeBtn','patchBtn','titleBtn','rankBtn','chatBtn','creditBtn','admBtn','logout'];
+function hamClose(){$('hamm').classList.remove('on');$('hamBtn').setAttribute('aria-expanded','false')}
+$('hamBtn').onclick=e=>{e.stopPropagation();const on=!$('hamm').classList.contains('on');if(!on){hamClose();return}
+  $('hamm').innerHTML=HAM.map(id=>{const b=$(id);return b?'<button data-h="'+id+'">'+esc(b.textContent)+(b.classList.contains('dot')?' <span style="color:#e0473c">●</span>':'')+'</button>':''}).join('');
+  $('hamm').classList.add('on');$('hamBtn').setAttribute('aria-expanded','true')};
+$('hamm').onclick=e=>{const b=e.target.closest('button[data-h]');if(!b)return;hamClose();$(b.dataset.h).click()};
+document.addEventListener('click',e=>{if(!e.target.closest('#hamm'))hamClose()});
+document.addEventListener('keydown',e=>{if(e.key=='Escape')hamClose()});
 </script></body></html>
