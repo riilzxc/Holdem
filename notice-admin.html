@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>공지 관리</title>
+<title>공지·패치노트 관리</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -21,7 +21,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .n{border-bottom:1px solid #b8893e44;padding:10px 0}.n h3{margin:0 0 4px}.n p{white-space:pre-wrap;margin:6px 0}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
 </style></head><body><main>
-<h1>📢 공지 관리</h1>
+<h1>📢 공지 · 🛠 패치노트 관리</h1>
 <div class="box" id="login">
 <label>관리자 아이디<input id="aid" autocomplete="username"></label>
 <label>비밀번호<input id="apw" type="password" autocomplete="current-password"></label>
@@ -30,6 +30,11 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 <div class="box"><label>제목<input id="tt" maxlength="100"></label><label>내용<textarea id="bd" maxlength="5000"></textarea></label>
 <p class="msg" id="pmsg"></p><button id="post">공지 등록</button></div>
 <div class="box"><div class="row"><h2 style="margin:0;font-size:1.15rem">등록된 공지</h2><button id="reload">새로고침</button></div><div id="list"></div></div>
+<div class="box"><h2 style="margin:0 0 8px;font-size:1.15rem">🛠 패치노트 작성</h2>
+<label>버전 (예: v1.4)<input id="pv" maxlength="30"></label><label>제목<input id="pt" maxlength="100"></label>
+<label>내용<textarea id="pb" maxlength="8000" placeholder="- 추가: ...&#10;- 수정: ..."></textarea></label>
+<p class="msg" id="ppmsg"></p><button id="ppost">패치노트 등록</button></div>
+<div class="box"><div class="row"><h2 style="margin:0;font-size:1.15rem">등록된 패치노트</h2><button id="preload">새로고침</button></div><div id="plist"></div></div>
 </div></main>
 <script>
 const sb=window.supabase.createClient('https://ntadwsxiuvxnasnrducb.supabase.co','sb_publishable_4vYflhz6dFuaGCuEFChJ0Q_Dm6gqW_s');
@@ -38,7 +43,7 @@ let A=null;const live=sb.channel('online');live.subscribe();
 $('lbtn').onclick=async()=>{const id=$('aid').value.trim(),pw=$('apw').value;$('lmsg').textContent='확인 중…';
   const {data,error}=await sb.rpc('admin_check',{p_id:id,p_pw:pw});
   if(error||!data){$('lmsg').textContent='아이디 또는 비밀번호가 틀렸습니다.';return}
-  A={id,pw};$('login').hidden=true;$('panel').hidden=false;load()};
+  A={id,pw};$('login').hidden=true;$('panel').hidden=false;load();pload()};
 $('apw').onkeydown=e=>{if(e.key=='Enter')$('lbtn').click()};
 async function load(){const {data,error}=await sb.from('notices').select('id,title,body,created_at').order('id',{ascending:false}).limit(50);
   $('list').innerHTML=error?'<p>불러오지 못했습니다.</p>':(data.length?data.map(n=>'<div class="n"><div class="row"><h3>'+esc(n.title)+'</h3><button onclick="del('+n.id+')">삭제</button></div><small>'+new Date(n.created_at).toLocaleString('ko-KR')+'</small><p>'+esc(n.body)+'</p></div>').join(''):'<p>공지가 없어요.</p>')}
@@ -46,6 +51,14 @@ $('post').onclick=async()=>{const t=$('tt').value.trim(),b=$('bd').value.trim();
   $('pmsg').textContent='등록 중…';const {error}=await sb.rpc('admin_notice',{p_id:A.id,p_pw:A.pw,p_title:t,p_body:b});
   if(error){$('pmsg').textContent='등록 실패: '+error.message;return}
   live.send({type:'broadcast',event:'notice',payload:{title:t}});$('tt').value='';$('bd').value='';$('pmsg').textContent='등록했어요. 접속 중인 사람에게 알림을 보냈어요.';load()};
+async function pload(){const {data,error}=await sb.from('patchnotes').select('id,version,title,body,created_at').order('id',{ascending:false}).limit(50);
+  $('plist').innerHTML=error?'<p>불러오지 못했습니다. patchnotes SQL을 실행했는지 확인하세요.</p>':(data.length?data.map(n=>'<div class="n"><div class="row"><h3>'+(n.version?esc(n.version)+' · ':'')+esc(n.title)+'</h3><button onclick="pdel('+n.id+')">삭제</button></div><small>'+new Date(n.created_at).toLocaleString('ko-KR')+'</small><p>'+esc(n.body)+'</p></div>').join(''):'<p>패치노트가 없어요.</p>')}
+$('ppost').onclick=async()=>{const t=$('pt').value.trim();if(!t){$('ppmsg').textContent='제목을 입력하세요.';return}
+  $('ppmsg').textContent='등록 중…';const {error}=await sb.rpc('admin_patch',{p_id:A.id,p_pw:A.pw,p_version:$('pv').value.trim(),p_title:t,p_body:$('pb').value.trim()});
+  if(error){$('ppmsg').textContent='등록 실패: '+error.message;return}
+  live.send({type:'broadcast',event:'patch',payload:{}});$('pv').value='';$('pt').value='';$('pb').value='';$('ppmsg').textContent='등록했어요. 접속 중인 사람에게 알림을 보냈어요.';pload()};
+async function pdel(id){const {error}=await sb.rpc('admin_patch_delete',{p_id:A.id,p_pw:A.pw,p_nid:id});if(!error)pload()}
+$('preload').onclick=pload;
 async function del(id){const {error}=await sb.rpc('admin_notice_delete',{p_id:A.id,p_pw:A.pw,p_nid:id});if(!error)load()}
 $('reload').onclick=load;
 </script></body></html>
