@@ -107,6 +107,7 @@ select{width:auto!important}
 .cvw{position:relative;max-width:min(100%,720px);margin:6px auto}.cvl{max-width:none;width:100%;height:auto;aspect-ratio:16/9}
 .rot{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#000d;color:#fff;font-weight:700;font-size:1.15rem;border-radius:10px;text-align:center;padding:12px}.rot[hidden]{display:none}
 .sgl{max-width:100%}
+.ytw{display:none;max-width:min(100%,360px);margin:8px auto;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000}.ytw.on{display:block}.ytw iframe{width:100%;height:100%;display:block;border:0}
 .bl3{position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 114px);z-index:5;min-width:0}
 .ttl{font-weight:700;font-size:.85em}
 .holo,.holo2,.holo3,.holo4{display:inline-block;font-weight:700;background-size:300% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
@@ -336,7 +337,7 @@ sdraw();
 let isAdmin=false;
 function setO(k,v){ODDS[k]=v/100;$('v-'+k).textContent=v+'%';sdraw();admSet('odds',{...ODDS})}
 function sl(k,label,max){const v=Math.round(ODDS[k]*100);return '<label>'+label+': <span id="v-'+k+'">'+v+'%</span><input type="range" min="0" max="'+max+'" value="'+v+'" oninput="setO(\''+k+'\',this.value)"></label>'}
-function apanel(){$('box').innerHTML='<div class="adm"><h2>관리자 패널</h2>'+sl('holdem','홀덤 내 승리 보정 (50%=기본)',100)+sl('casino','룰렛 당첨 유지율',100)+sl('sword','검 강화 성공률 배율',200)+aipHTML()+'<h3>회원 관리</h3><div class="ctl" style="justify-content:flex-start"><input id="usr-q" style="flex:1;width:auto" placeholder="아이디 검색" oninput="ulist()" aria-label="회원 검색"><button onclick="ureload()">새로고침</button></div><ol class="rkl" id="usr"></ol><div id="ued"></div><h3>접속 중 <span id="onc"></span></h3><ol class="rkl" id="onl"><li>불러오는 중</li></ol><h3>크레딧</h3><p>현재 크레딧: <span class="cr" id="curc">'+pc+'</span></p><div class="ctl" style="justify-content:flex-start"><input id="addc" type="number" min="1" value="1000" aria-label="추가할 크레딧"><button onclick="addC()">크레딧 추가</button></div><div class="row"><button onclick="alogout()">로그아웃</button><button onclick="closeOv()">닫기</button></div></div>';renderOnline();ulist()}
+function apanel(){$('box').innerHTML='<div class="adm"><h2>관리자 패널</h2>'+sl('holdem','홀덤 내 승리 보정 (50%=기본)',100)+sl('casino','룰렛 당첨 유지율',100)+sl('sword','검 강화 성공률 배율',200)+aipHTML()+ytHTML()+'<h3>회원 관리</h3><div class="ctl" style="justify-content:flex-start"><input id="usr-q" style="flex:1;width:auto" placeholder="아이디 검색" oninput="ulist()" aria-label="회원 검색"><button onclick="ureload()">새로고침</button></div><ol class="rkl" id="usr"></ol><div id="ued"></div><h3>접속 중 <span id="onc"></span></h3><ol class="rkl" id="onl"><li>불러오는 중</li></ol><h3>크레딧</h3><p>현재 크레딧: <span class="cr" id="curc">'+pc+'</span></p><div class="ctl" style="justify-content:flex-start"><input id="addc" type="number" min="1" value="1000" aria-label="추가할 크레딧"><button onclick="addC()">크레딧 추가</button></div><div class="row"><button onclick="alogout()">로그아웃</button><button onclick="closeOv()">닫기</button></div></div>';renderOnline();ulist()}
 function addC(){const v=Math.floor(+$('addc').value);if(v>0){pc+=v;syncC();if(!live)draw();$('curc').textContent=pc}}
 async function alogin(){if(!me){toast('먼저 로그인하세요.');return}
   const {data,error}=await sb.rpc('admin_list');
@@ -878,7 +879,7 @@ function aipSet(g,k,i,el){let v=+el.value;if(!isFinite(v)||v<0)v=0;if(g=='chess'
 const soT={};
 function admSet(k,v){clearTimeout(soT[k]);soT[k]=setTimeout(async()=>{if(!ADM)return;const {error}=await sb.rpc('admin_set',{p_key:k,p_value:v});
   if(error)toast('설정 저장 실패: '+error.message);else ch?.send({type:'broadcast',event:'settings',payload:{key:k,value:v}})},500)}
-function applySetting(k,v){if(!v||typeof v!='object')return;if(k=='odds')Object.assign(ODDS,v);if(k=='ai')for(const g in v)if(AIP[g])Object.assign(AIP[g],v[g]);sdraw()}
+function applySetting(k,v){if(!v||typeof v!='object')return;if(k=='yt'){YTM=v;if(SONGS){songOpts();siUpdate()}return}if(k=='odds')Object.assign(ODDS,v);if(k=='ai')for(const g in v)if(AIP[g])Object.assign(AIP[g],v[g]);sdraw()}
 async function loadSettings(){const {data}=await sb.from('settings').select('key,value');(data||[]).forEach(r=>applySetting(r.key,r.value))}
 /* ===== 검 디자인 ===== */
 function swName(l){return['녹슨 검','강철 검','푸른 기사검','황금 검','핏빛 마검','심연의 검','천상의 신검'][Math.min(6,Math.floor(l/2.3))]}
@@ -1052,13 +1053,12 @@ const mobPortrait=()=>mm('(max-width:900px) and (orientation:portrait)')&&mm('(p
 function rgsec(g,title){return '<div class="table game" id="g-'+g+'"><h1>'+title+'</h1><div class="name" id="rk-'+g+'"></div><div class="ctl" id="df-'+g+'" style="margin:8px 0"></div>'+
   '<div class="ctl"><select id="sg-'+g+'" class="sgl" aria-label="곡 선택"><option>곡 목록 불러오는 중…</option></select></div><div class="pot" id="si-'+g+'"></div>'+
   '<div class="cvw"><canvas id="cv-'+g+'" class="cv cvl" width="640" height="360" aria-label="'+title+' 게임 화면"></canvas><div class="rot" id="rot-'+g+'" hidden>📱 화면을 가로로 바꿔주세요!</div></div>'+
-  '<div class="msg" id="m-'+g+'"></div><div class="ctl"><button onclick="'+(g=='rhythm'?'rhStart()':'obStart()')+'">시작</button><label style="font-size:.85rem">싱크 <input type="number" id="of-'+g+'" value="0" step="10" style="width:72px" aria-label="싱크 보정(밀리초)">ms</label></div></div>'}
+  '<div class="ytw" id="ytw-'+g+'"><div id="yt-'+g+'"></div></div><div class="msg" id="m-'+g+'"></div><div class="ctl"><button onclick="'+(g=='rhythm'?'rhStart()':'obStart()')+'">시작</button><label style="font-size:.85rem">싱크 <input type="number" id="of-'+g+'" value="0" step="10" style="width:72px" aria-label="싱크 보정(밀리초)">ms</label></div></div>'}
 let SONGS=null,SGS=0;const SELG={rhythm:0,orbit:0},BUF={},CC={};
 const fmt=d=>Math.floor(d/60)+':'+String(Math.floor(d%60)).padStart(2,'0');
 async function loadSongs(){if(SGS)return;SGS=1;
   try{const r=await fetch('songs/songs.json');if(!r.ok)throw 0;SONGS=(await r.json()).songs;SGS=2;
-    ['rhythm','orbit'].forEach(g=>{const el=$('sg-'+g);el.innerHTML=SONGS.map((x,i)=>'<option value="'+i+'">'+esc(x.title)+' — '+esc(x.artist)+' ('+fmt(x.dur)+')</option>').join('');
-      el.onchange=()=>{SELG[g]=+el.value;siUpdate()}});siUpdate()}
+    songOpts();['rhythm','orbit'].forEach(g=>{$('sg-'+g).onchange=()=>{SELG[g]=+$('sg-'+g).value;syncLoad(g);siUpdate()}});siUpdate()}
   catch(e){SGS=3;['rhythm','orbit'].forEach(g=>$('si-'+g).textContent='곡 목록(songs 폴더)을 불러오지 못했어요.')}}
 const hash=t=>{let h=2166136261;for(const c of t)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
 const rng=sd=>{let a=sd>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}};
@@ -1073,22 +1073,19 @@ function orbitChart(sg,L){const k='o'+sg.id+L;if(CC[k])return CC[k];const th=[.6
     const[x,y]=tiles[i],d=dirs[i+1]/90;tiles.push([x+DXA[d],y+DYA[d]])}
   return CC[k]={t:T,dirs,spd,tiles}}
 function siUpdate(){if(!SONGS)return;for(const g of['rhythm','orbit']){const x=SONGS[SELG[g]];if(!x)continue;const L=DF[g];
-  $('si-'+g).textContent='BPM '+Math.round(x.bpm)+' · '+DN[L]+' 난이도 · '+(g=='rhythm'?'노트 '+laneChart(x,L).length:'타일 '+(orbitChart(x,L).t.length-1))+'개'}}
-async function songBuf(sg){if(BUF.id==sg.id)return BUF.b;const a=ac(),r=await fetch(sg.file);if(!r.ok)throw new Error('곡 파일을 불러오지 못했어요.');
-  const ab=await r.arrayBuffer(),b=await new Promise((ok,no)=>a.decodeAudioData(ab,ok,no));BUF.id=sg.id;BUF.b=b;return b}
+  $('si-'+g).textContent='BPM '+Math.round(x.bpm)+' · '+DN[L]+' 난이도 · '+(g=='rhythm'?'노트 '+laneChart(x,L).length:'타일 '+(orbitChart(x,L).t.length-1))+'개'+(YTM[x.id]&&YTM[x.id].v?'':' · ⚠ 영상 미연결')}}
 function rotChk(){for(const g of['rhythm','orbit']){const el=$('rot-'+g);if(!el)continue;const on=vis(g)&&mobPortrait();el.hidden=!on;
   if(on){if(g=='rhythm'&&RH&&RH.run)rhStop('화면을 가로로 바꾼 뒤 다시 시작하세요.');if(g=='orbit'&&ORB&&ORB.run)obStop('화면을 가로로 바꾼 뒤 다시 시작하세요.')}}
   if(vis('rhythm')||vis('orbit')){loadSongs();siUpdate()}}
 setInterval(rotChk,500);addEventListener('resize',rotChk);addEventListener('orientationchange',rotChk);
-const stopSrc=R=>{try{R.src.stop()}catch(e){}try{R.g.disconnect()}catch(e){}};
+const stopSrc=R=>{try{YP[R.k]&&YP[R.k].pauseVideo()}catch(e){}};
 /* ===== 리듬 라인 (4레인, 곡 박자에 맞춘 노트) ===== */
-let RH=null;const RLC=['#ff6b8a','#ffd66b','#6bd4ff','#b48cff'],clk=R=>actx.currentTime-R.T0-(+$('of-'+R.k).value||0)/1000;
+let RH=null;const RLC=['#ff6b8a','#ffd66b','#6bd4ff','#b48cff'],clk=R=>ytNow(R.k)-R.yo-(+$('of-'+R.k).value||0)/1000;
 function rhStop(m){if(RH){RH.run=false;stopSrc(RH)}if(m)$('m-rhythm').textContent=m}
 async function rhStart(){if(!me)return;if(mobPortrait()){toast('화면을 가로로 바꿔주세요!');rotChk();return}
-  if(!SONGS){$('m-rhythm').textContent='곡 목록을 불러오는 중이에요.';loadSongs();return}rhStop();const L=DF.rhythm,sg=SONGS[SELG.rhythm];$('m-rhythm').textContent='곡을 불러오는 중…';
-  let b;try{b=await songBuf(sg)}catch(e){$('m-rhythm').textContent=e.message||'곡을 불러오지 못했어요.';return}
-  const a=ac(),T0=a.currentTime+2,src=a.createBufferSource(),g=mgain();src.buffer=b;src.connect(g);src.start(T0);
-  RH={k:'rhythm',L,sg,g,src,T0,notes:laneChart(sg,L).map(n=>({...n,done:0})),end:sg.dur+.8,sp:[300,360,430,500][L],j:[0,0,0,0],score:0,combo:0,max:0,fx:[-9,-9,-9,-9],last:'',lt:-9,run:true};
+  if(!SONGS){$('m-rhythm').textContent='곡 목록을 불러오는 중이에요.';loadSongs();return}rhStop();const L=DF.rhythm,sg=SONGS[SELG.rhythm];$('m-rhythm').textContent='영상을 불러오는 중…';
+  try{await ytStart('rhythm',sg)}catch(e){$('m-rhythm').textContent=e.message||'영상을 불러오지 못했어요.';return}
+  RH={k:'rhythm',L,sg,yo:ytOff(sg),notes:laneChart(sg,L).map(n=>({...n,done:0})),end:sg.dur+.8,sp:[300,360,430,500][L],j:[0,0,0,0],score:0,combo:0,max:0,fx:[-9,-9,-9,-9],last:'',lt:-9,run:true};
   $('m-rhythm').textContent='♪ '+sg.title;requestAnimationFrame(rhLoop)}
 function rhHit(ln){const R=RH;if(!R||!R.run)return;const now=clk(R);R.fx[ln]=now;let b=null;
   for(const n of R.notes)if(!n.done&&n.ln==ln&&Math.abs(n.t-now)<=.16&&(!b||Math.abs(n.t-now)<Math.abs(b.t-now)))b=n;if(!b)return;
@@ -1104,7 +1101,7 @@ function rhLoop(){const R=RH;if(!R||!R.run)return;if(!vis('rhythm'))return rhSto
   c.textAlign='center';if(now<0){c.font='bold 40px sans-serif';c.fillText(Math.ceil(-now),320,170)}
   if(R.combo>1){c.font='bold 34px sans-serif';c.fillText(R.combo,320,150)}
   if(now-R.lt<.5&&R.last){c.font='bold 22px sans-serif';c.fillStyle=R.last=='MISS'?'#8a8a8a':'#ffd66b';c.fillText(R.last,320,190)}
-  if(now>R.end)return rhEnd();requestAnimationFrame(rhLoop)}
+  if(now>R.end||(YS.rhythm&&YS.rhythm.ended))return rhEnd();requestAnimationFrame(rhLoop)}
 function rhEnd(){const R=RH;rhStop();const tot=R.notes.length||1,acc=(R.j[0]+R.j[1]*.7+R.j[2]*.4)/tot*100,win=acc>=60,fc=!R.j[3];
   $('m-rhythm').textContent=(win?'클리어! ':'실패… ')+'정확도 '+acc.toFixed(1)+'% · 최대 콤보 '+R.max+' · P'+R.j[0]+' G'+R.j[1]+' Go'+R.j[2]+' M'+R.j[3];
   spResult('rhythm',R.L,win,(fc?10:0)+(acc>=95?8:acc>=85?4:0),(fc?'FULL COMBO · ':'')+'정확도 '+acc.toFixed(0)+'%')}
@@ -1112,10 +1109,10 @@ function rhEnd(){const R=RH;rhStop();const tot=R.notes.length||1,acc=(R.j[0]+R.j
 let ORB=null;
 function obStop(m){if(ORB){ORB.run=false;stopSrc(ORB)}if(m)$('m-orbit').textContent=m}
 async function obStart(){if(!me)return;if(mobPortrait()){toast('화면을 가로로 바꿔주세요!');rotChk();return}
-  if(!SONGS){$('m-orbit').textContent='곡 목록을 불러오는 중이에요.';loadSongs();return}obStop();const L=DF.orbit,sg=SONGS[SELG.orbit];$('m-orbit').textContent='곡을 불러오는 중…';
-  let b;try{b=await songBuf(sg)}catch(e){$('m-orbit').textContent=e.message||'곡을 불러오지 못했어요.';return}
-  const a=ac(),T0=a.currentTime+2.5,src=a.createBufferSource(),g=mgain(),ch=orbitChart(sg,L),N=ch.t.length-1;src.buffer=b;src.connect(g);src.start(T0);
-  ORB={k:'orbit',L,sg,g,src,T0,ch,N,i:0,a0:180,miss:0,left:Math.max(5,Math.round(N*[.2,.15,.1,.06][L])),perf:0,hits:0,win:[.12,.1,.085,.07][L],run:true,fl:-9};
+  if(!SONGS){$('m-orbit').textContent='곡 목록을 불러오는 중이에요.';loadSongs();return}obStop();const L=DF.orbit,sg=SONGS[SELG.orbit];$('m-orbit').textContent='영상을 불러오는 중…';
+  try{await ytStart('orbit',sg)}catch(e){$('m-orbit').textContent=e.message||'영상을 불러오지 못했어요.';return}
+  const ch=orbitChart(sg,L),N=ch.t.length-1;
+  ORB={k:'orbit',L,sg,yo:ytOff(sg),ch,N,i:0,a0:180,miss:0,left:Math.max(5,Math.round(N*[.2,.15,.1,.06][L])),perf:0,hits:0,win:[.12,.1,.085,.07][L],run:true,fl:-9};
   $('m-orbit').textContent='♪ '+sg.title+' · 도는 행성이 다음 타일에 닿을 때 누르세요!';requestAnimationFrame(obLoop)}
 function obAdv(){const O=ORB;O.i++;if(O.i>=O.N)return obEnd(true);O.a0=(O.ch.dirs[O.i]+180)%360}
 function obTap(){const O=ORB;if(!O||!O.run)return;const now=clk(O),e=Math.abs(now-O.ch.t[O.i+1]);if(e>O.win)return;O.hits++;if(e<=O.win/2)O.perf++;O.fl=now;obAdv()}
@@ -1129,7 +1126,7 @@ function obLoop(){const O=ORB;if(!O||!O.run)return;if(!vis('orbit'))return obSto
   c.fillStyle='#f3e6cf';c.font='14px sans-serif';c.textAlign='left';c.fillText('타일 '+O.i+'/'+O.N+'   남은 실수 '+Math.max(0,O.left),12,24);c.textAlign='right';c.fillText(O.sg.title.slice(0,26),628,24);
   c.textAlign='center';if(now<0){c.font='bold 40px sans-serif';c.fillText(Math.ceil(-now),320,100)}
   if(O.fl<-500&&now+O.fl+1000<.4){c.font='bold 22px sans-serif';c.fillStyle='#e0473c';c.fillText('MISS',320,80)}
-  if(now>O.sg.dur+1)return obEnd(true);requestAnimationFrame(obLoop)}
+  if(now>O.sg.dur+1||(YS.orbit&&YS.orbit.ended))return obEnd(true);requestAnimationFrame(obLoop)}
 function obEnd(win){const O=ORB;obStop();const acc=O.hits?O.perf/O.hits:0;$('m-orbit').textContent=(win?'클리어! ':'실패… ')+'미스 '+O.miss+' · 퍼펙트 '+O.perf+'/'+O.hits;
   spResult('orbit',O.L,win,(O.miss?0:10)+(acc>=.8?5:0),(O.miss?'':'노미스 · ')+'퍼펙트 '+Math.round(acc*100)+'% 클리어')}
 /* 섹션·입력 */
@@ -1305,4 +1302,32 @@ $('hamBtn').onclick=e=>{e.stopPropagation();const on=!$('hamm').classList.contai
 $('hamm').onclick=e=>{const b=e.target.closest('button[data-h]');if(!b)return;hamClose();$(b.dataset.h).click()};
 document.addEventListener('click',e=>{if(!e.target.closest('#hamm'))hamClose()});
 document.addEventListener('keydown',e=>{if(e.key=='Escape')hamClose()});
+
+/* ===== 유튜브 퍼가기 재생 (곡 파일 대신 YouTube 플레이어 사용) ===== */
+var YTM={},YP={},YS={},YQ=[],YAPI=0,YMK={};
+const ytId=u=>{u=String(u||'').trim();const m=u.match(/(?:youtu\.be\/|[?&]v=|embed\/|shorts\/|live\/)([A-Za-z0-9_-]{11})/);return m?m[1]:/^[A-Za-z0-9_-]{11}$/.test(u)?u:''};
+const ytOff=sg=>+((YTM[sg.id]||{}).o)||0;
+function songOpts(){if(!SONGS)return;['rhythm','orbit'].forEach(g=>{const el=$('sg-'+g);if(!el)return;
+  el.innerHTML=SONGS.map((x,i)=>'<option value="'+i+'">'+esc(x.title)+' — '+esc(x.artist)+' ('+fmt(x.dur)+')'+(YTM[x.id]&&YTM[x.id].v?'':' · 영상 없음')+'</option>').join('');el.value=SELG[g]});}
+function syncLoad(g){const x=SONGS&&SONGS[SELG[g]],el=$('of-'+g);if(!el)return;let v=0;try{v=localStorage.getItem('sync:'+(x?x.id:''))||0}catch(e){}el.value=v}
+['rhythm','orbit'].forEach(g=>{const el=$('of-'+g);if(el)el.addEventListener('input',()=>{const x=SONGS&&SONGS[SELG[g]];if(x)try{localStorage.setItem('sync:'+x.id,el.value)}catch(e){}})});
+window.onYouTubeIframeAPIReady=()=>{YAPI=2;YQ.splice(0).forEach(f=>f())};
+function ytLoad(){return new Promise(ok=>{if(window.YT&&YT.Player)return ok();YQ.push(ok);if(!YAPI){YAPI=1;const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';document.head.appendChild(sc)}})}
+async function ytPlayer(g){await ytLoad();if(YP[g])return YP[g];if(YMK[g])return YMK[g];
+  return YMK[g]=new Promise(ok=>{const p=new YT.Player('yt-'+g,{width:'100%',height:'100%',playerVars:{playsinline:1,controls:1,rel:0,modestbranding:1,iv_load_policy:3,fs:0},
+    events:{onReady:()=>{YP[g]=p;$('ytw-'+g).classList.add('on');ok(p)},onStateChange:e=>ytState(g,e.data),onError:()=>{const s=YS[g];if(s&&s.onErr)s.onErr()}}})})}
+function ytState(g,st){const s=YS[g];if(!s)return;if(st===1){s.play=true;s.ended=0;if(s.onPlay){const f=s.onPlay;s.onPlay=null;f()}}else if(st===0){s.play=false;s.ended=1}else s.play=false}
+function ytNow(g){const p=YP[g],s=YS[g];if(!p||!s)return 0;let t=s.t;try{t=p.getCurrentTime()}catch(e){}const np=performance.now();if(t!==s.t){s.t=t;s.p=np}return s.play?s.t+(np-s.p)/1000:s.t}
+async function ytStart(g,sg){const m=YTM[sg.id];if(!m||!m.v)throw new Error('이 곡은 아직 유튜브 영상이 연결되지 않았어요. 관리자 패널에서 연결해주세요.');
+  const p=await ytPlayer(g);YS[g]={t:0,p:performance.now(),play:false,ended:0};const s=YS[g];
+  await new Promise((ok,no)=>{const to=setTimeout(()=>{s.onPlay=s.onErr=null;no(new Error('영상을 재생하지 못했어요. 다시 눌러보세요.'))},12000);
+    s.onPlay=()=>{clearTimeout(to);ok()};s.onErr=()=>{clearTimeout(to);s.onPlay=null;no(new Error('이 영상은 퍼가기가 막혀 있어요. 다른 영상을 연결해주세요.'))};
+    p.loadVideoById({videoId:m.v,startSeconds:0})});s.t=0;s.p=performance.now()}
+setInterval(()=>{for(const g of['rhythm','orbit'])if(SONGS&&vis(g)&&!YP[g]&&!YMK[g])ytPlayer(g)},800);
+/* ===== 관리자: 곡 ↔ 유튜브 영상 연결 ===== */
+function ytHTML(){setTimeout(ytFill,0);return '<h3>곡 유튜브 영상 연결</h3><p style="font-size:.85rem;opacity:.8">링크 또는 영상 ID를 붙여넣어요. 영상의 곡 시작이 원곡과 다르면 보정(초)을 넣으세요(영상이 늦게 시작하면 +).</p><div id="ytbox" style="max-height:260px;overflow:auto">불러오는 중…</div>'}
+async function ytFill(){for(let i=0;i<40&&!SONGS;i++){loadSongs();await new Promise(r=>setTimeout(r,150))}const el=$('ytbox');if(!el)return;
+  el.innerHTML=SONGS?SONGS.map(x=>{const m=YTM[x.id]||{};return '<label style="font-size:.85rem">'+esc(x.title)+'<input class="wide" id="yt-in-'+x.id+'" value="'+(m.v?'https://youtu.be/'+esc(m.v):'')+'" placeholder="https://youtu.be/…" onchange="ytSet(\''+x.id+'\')"><input type="number" step="0.1" id="yt-of-'+x.id+'" value="'+(m.o||0)+'" style="width:90px" aria-label="시작 보정(초)" onchange="ytSet(\''+x.id+'\')"> 초</label>'}).join(''):'곡 목록을 불러오지 못했어요.'}
+function ytSet(id){const raw=$('yt-in-'+id).value.trim(),v=ytId(raw),o=+$('yt-of-'+id).value||0;if(raw&&!v){toast('유튜브 링크를 알아볼 수 없어요.');return}
+  const nx={...YTM};if(v)nx[id]={v,o};else delete nx[id];YTM=nx;admSet('yt',YTM);songOpts();siUpdate();toast(v?'영상을 연결했어요.':'연결을 해제했어요.')}
 </script></body></html>
