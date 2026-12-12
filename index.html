@@ -109,13 +109,14 @@ select{width:auto!important}
 .sgl{max-width:100%}
 .bl3{position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 114px);z-index:5;min-width:0}
 .ttl{font-weight:700;font-size:.85em}
-.holo,.holo2,.holo3{display:inline-block;font-weight:700;background-size:300% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+.holo,.holo2,.holo3,.holo4{display:inline-block;font-weight:700;background-size:300% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
 .holo{background-image:linear-gradient(100deg,#ff4fd8,#7fe6ff,#b6ff6b,#ffd66b,#ff7ab8,#7fe6ff);animation:holoP 3s ease-in-out infinite alternate,holoH 5s linear infinite}
 .holo3{background-image:linear-gradient(100deg,#ff2d2d,#ff6a4d,#b04dff,#2d6bff,#b04dff,#ff2d2d);animation:holoP 4s ease-in-out infinite alternate}
+.holo4{background-image:linear-gradient(100deg,#ff1f3d,#ff6a3d,#ff2d8a,#c4001f,#ff6a3d,#ff1f3d);animation:holoP 3.5s ease-in-out infinite alternate}
 .holo2{background-image:linear-gradient(100deg,#7fffd4,#7fb8ff,#c9a2ff,#7fffd4);animation:holoP 5s ease-in-out infinite alternate}
 @keyframes holoP{from{background-position:0% 50%}to{background-position:100% 50%}}
 @keyframes holoH{from{filter:hue-rotate(0deg)}to{filter:hue-rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.holo,.holo2,.holo3{animation:none}}
+@media (prefers-reduced-motion:reduce){.holo,.holo2,.holo3,.holo4{animation:none}}
 .nb{position:fixed;top:calc(env(safe-area-inset-top,0px) + 58px);left:50%;transform:translateX(-50%);width:min(460px,calc(100% - 20px));max-height:50vh;overflow:auto;background:var(--bg);border:2px solid var(--rim);border-radius:12px;padding:12px 14px;z-index:9;box-shadow:0 6px 24px #000a;text-align:left;line-height:1.5}
 .nb[hidden]{display:none}.nb h3{margin:0 0 2px;font-size:1.05rem;color:var(--gold)}.nb p{white-space:pre-wrap;margin:6px 0}
 .crb{position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 114px);z-index:5;min-width:0}
@@ -174,6 +175,7 @@ select option{background:#14252d;color:var(--ink)}
  .nb{left:8px;right:8px;width:auto}
  .table{padding:18px 14px}
 }
+.rg{justify-content:flex-start;margin:10px 0 6px}.rg button.on{background:var(--gold);color:#1a1405;border-color:var(--gold)}#stip{min-height:1.4em;font-size:.9rem;color:var(--mute)}
 </style></head><body>
 <div class="auth" id="auth"><section class="hero"><div class="brand"><i></i>홀덤 테이블</div><p>카드, 보드, 리듬, 투자까지. 계정 하나와 크레딧 하나로 모든 게임을 즐겨요.</p><div class="fan" aria-hidden="true"><div class="c">A♠</div><div class="c r">K♥</div><div class="c r">Q♦</div></div></section><div class="box"><h2>계정으로 입장</h2>
 <label>아이디<input id="uid" autocomplete="username" placeholder="영문·숫자 3~20자"></label>
@@ -493,7 +495,7 @@ function orender(){if(!G||!me)return;const mine=G.ps.find(p=>p.id===me.id),play=
   $('omsg').textContent=(G.msg||'')+(my?' · 내 차례!':'');$('ocall').textContent=tc>0?'콜 '+Math.min(tc,mine.stack):'체크';
   ['ofold','ocall','oraise','oamt'].forEach(i=>$(i).disabled=!my);$('ostart').hidden=!isHost;$('ostart').disabled=play;
   if(mine){if(lastStack!==null&&mine.stack!==lastStack){pc=Math.max(0,pc+mine.stack-lastStack);syncC()}lastStack=mine.stack}
-  if(G.stage==9&&G.winners&&mine&&mine.cards.length&&G.hand!==credH){credH=G.hand;tEv({g:'holdem',win:G.winners.includes(me.id),online:true,ranked:!!G.ranked,cat:mine.sc?mine.sc[0]:-1});
+  if(G.stage==9&&G.winners&&mine&&mine.cards.length&&G.hand!==credH){credH=G.hand;tEv({g:'holdem',win:G.winners.includes(me.id),online:true,ranked:!!G.ranked,cat:mine.sc?mine.sc[0]:-1,opp:G.ps.filter(p=>p.id!==me.id&&!p.folded&&p.cards.length).map(p=>p.name)});
     if(G.winners.includes(me.id))rankWin(Math.max(0,...G.ps.filter(p=>p.id!==me.id&&p.cards.length).map(p=>tierOf(p.ril||0,p.id))),mine.sc?mine.sc[0]:-1);
     else rankLose(Math.max(0,...G.ps.filter(p=>G.winners.includes(p.id)).map(p=>tierOf(p.ril||0,p.id))))}}
 $('ocreate').onclick=()=>enterRoom(mkCode(),true,+$('osize').value);
@@ -617,7 +619,7 @@ function gRender(g){const s=GS[g];if(!s)return;const st=s.st;$('st-'+g).hidden=!
   if(st.over&&s.cred!==st.rid){s.cred=st.rid;gResult(g)}}
 function gResult(g){const s=GS[g],st=s.st;if(!st.winner||!st.ps.some(p=>p.id===me.id))return;
   const tp=p=>p.id.startsWith('bot')?s.lvl+2:gTier(g,p.r||0,p.id);
-  tEv({g,win:st.winner===me.id,lvl:s.mode=='cpu'?s.lvl:-1,online:s.mode!='cpu',how:st.how});
+  tEv({g,win:st.winner===me.id,lvl:s.mode=='cpu'?s.lvl:-1,online:s.mode!='cpu',how:st.how,opp:s.mode!='cpu'?st.ps.filter(p=>p.id!==me.id).map(p=>p.name):[]});
   if(st.winner===me.id)rankWin2(g,Math.max(0,...st.ps.filter(p=>p.id!==me.id).map(tp)),st.how?st.how[0]:0,st.how?st.how[1]:'승리');
   else rankLose2(g,tp(st.ps.find(p=>p.id===st.winner)))}
 function mrCreate(g){mrEnter(g,mkCode(),true,+(($('sz-'+g)||{}).value||2))}
@@ -897,7 +899,7 @@ function swordSVG(l){const t=Math.min(6,Math.floor(l/2.3)),P=[['#9aa0a6','#5c606
   if(l>=12)for(let k=0;k<6;k++){const x=30+Math.random()*60,y=tp+Math.random()*len;s+='<path d="M'+x+' '+(y-4)+' L'+(x+1)+' '+(y-1)+' L'+(x+4)+' '+y+' L'+(x+1)+' '+(y+1)+' L'+x+' '+(y+4)+' L'+(x-1)+' '+(y+1)+' L'+(x-4)+' '+y+' L'+(x-1)+' '+(y-1)+'Z" fill="#fff" opacity=".9"/>'}
   return s+'</svg>'}
 /* ===== 가상 주식 (한국 주식, Supabase Edge Function 'stock' 경유, 100원 = 1크레딧) ===== */
-let stk={},sprof=0,sSel=null,sRes=[];const KRW=100;
+let stk={},sprof=0,sSel=null,sRes=[],sCh={sym:'',rg:'3m'};const KRW=100;
 const sm=t=>$('smsg').textContent=t,won=v=>'₩'+Math.round(v).toLocaleString('ko-KR'),okCode=c=>/^[0-9A-Z]{6}$/.test(c)||/^US:[A-Z\-]{1,10}$/.test(c);
 async function kx(body){const {data,error}=await sb.functions.invoke('stock',{body});
   if(error)throw new Error('시세 서버에 연결하지 못했어요. Supabase에 stock 함수를 배포했는지 확인하세요.');return typeof data=='string'?JSON.parse(data):data}
@@ -914,11 +916,28 @@ async function sSearch(){const q=$('sq').value.trim();if(!q)return;sm('검색 �
     $('sres').innerHTML=sRes.map((x,i)=>'<li><button style="min-width:0;padding:4px 10px" onclick="sOpen(sRes['+i+'].code,sRes['+i+'].name)">'+esc(x.name)+'</button> '+esc(x.code.replace('US:',''))+(x.typeCode?' · '+esc(x.typeCode):'')+'</li>').join('')||'<li>결과 없음</li>';sm('')}
   catch(e){sm(e.message)}}
 async function sOpen(code,name){if(!okCode(code))return;sm('시세 불러오는 중…');
-  try{const q=await quote(code);if(!q.w){sm('시세가 없는 종목이에요.');sSel=null}else{sSel={sym:code,name:name||q.name,w:q.w,p:q.w/KRW,dp:q.dp,usd:q.usd};sm('')}}catch(e){sm(e.message);sSel=null}sdrawS()}
+  try{const q=await quote(code);if(!q.w){sm('시세가 없는 종목이에요.');sSel=null}else{sSel={sym:code,name:name||q.name,w:q.w,p:q.w/KRW,dp:q.dp,usd:q.usd};sm('')}}catch(e){sm(e.message);sSel=null}sdrawS();if(sSel){if(sCh.sym!==sSel.sym)sChart(sSel.sym)}else{sCh.sym='';$('schart').innerHTML=''}}
 function sdrawS(){const el=$('ssel');if(!sSel){el.innerHTML='';return}const h=stk[sSel.sym];
   el.innerHTML='<div class="pot"><b>'+esc(sSel.name)+'</b> '+sSel.sym.replace('US:','')+'</div><div class="big" style="font-size:2rem">'+(sSel.usd?'$'+sSel.usd.toFixed(2)+' <small style="font-size:.5em">≈'+won(sSel.w)+'</small>':won(sSel.w))+' <small style="color:'+(sSel.dp>=0?'#e0473c':'#4f8be6')+'">'+(sSel.dp>=0?'+':'')+sSel.dp.toFixed(2)+'%</small></div>'+
     '<div class="pot">1주 = '+Math.ceil(sSel.p).toLocaleString('ko-KR')+' 크레딧 · 보유 '+(h?h.q:0)+'주'+(h?' · 평균 매입 '+Math.round(h.c/h.q).toLocaleString('ko-KR')+' 크레딧':'')+'</div>'+
     '<div class="ctl"><input id="sqty" type="number" min="1" value="1" aria-label="수량"><button onclick="sTrade(1)">매수</button><button onclick="sTrade(-1)">매도</button><button onclick="sOpen(sSel.sym,sSel.name)">새로고침</button></div>'}
+
+async function kc(body){const {data,error}=await sb.functions.invoke('stockchart',{body});
+  if(error)throw new Error('차트 서버에 연결하지 못했어요. stockchart 함수를 배포했는지 확인하세요.');return typeof data=='string'?JSON.parse(data):data}
+function sLine(pts,us){const n=pts.length,v=pts.map(p=>p[1]),mn=Math.min(...v),mx=Math.max(...v),W=640,H=220,L=8,R=8,T=14,B=14,sp=mx-mn||1,
+    X=i=>L+(W-L-R)*i/(n-1||1),Y=y=>T+(H-T-B)*(1-(y-mn)/sp),col=v[n-1]>=v[0]?'#e0473c':'#4f8be6',fmt=x=>us?'$'+x.toFixed(2):won(x),
+    d=pts.map((p,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('');
+  $('scv').innerHTML='<svg id="ssvg" viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block;background:#0b161b;border-radius:10px;touch-action:none" role="img" aria-label="주가 그래프"><path d="'+d+'L'+X(n-1)+' '+(H-B)+'L'+X(0)+' '+(H-B)+'Z" fill="'+col+'" opacity=".12"/><path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="2" stroke-linejoin="round"/><line id="sx" y1="'+T+'" y2="'+(H-B)+'" stroke="#8fa6ae" stroke-dasharray="3 3" visibility="hidden"/></svg><div id="stip"></div>';
+  const ch=(v[n-1]/v[0]-1)*100,base='기간 '+(ch>=0?'+':'')+ch.toFixed(2)+'% · 최고 '+fmt(mx)+' · 최저 '+fmt(mn);$('stip').textContent=base;
+  const sv=$('ssvg'),mv=e=>{const r=sv.getBoundingClientRect(),i=Math.max(0,Math.min(n-1,Math.round(((e.clientX-r.left)/r.width*W-L)/(W-L-R)*(n-1))));
+    $('sx').setAttribute('x1',X(i));$('sx').setAttribute('x2',X(i));$('sx').setAttribute('visibility','visible');$('stip').textContent=pts[i][0]+' · '+fmt(pts[i][1])};
+  sv.onpointermove=mv;sv.onpointerdown=mv;sv.onpointerleave=()=>{$('sx').setAttribute('visibility','hidden');$('stip').textContent=base}}
+async function sChart(sym,rg){rg=rg||sCh.rg;sCh={sym,rg};const el=$('schart');if(!el)return;
+  el.innerHTML='<div class="ctl rg">'+[['1m','1개월'],['3m','3개월'],['1y','1년']].map(([k,n])=>'<button style="min-width:0;padding:4px 12px"'+(k==rg?' class="on"':'')+' onclick="sChart(\''+sym+'\',\''+k+'\')">'+n+'</button>').join('')+'</div><div id="scv" class="name">그래프 불러오는 중…</div>';
+  try{const j=await kc({c:sym,r:rg});if(sCh.sym!==sym||sCh.rg!==rg)return;
+    const pts=((j&&j.pts)||[]).filter(p=>p&&isFinite(p[1])&&p[1]>0);
+    if(pts.length<2){$('scv').textContent='그래프 데이터가 없는 종목이에요.';return}sLine(pts,sym.startsWith('US:'))}
+  catch(e){if(sCh.sym===sym&&$('scv'))$('scv').textContent=e.message}}
 async function sTrade(dir){if(!me||!sSel)return;const n=Math.floor(+$('sqty').value);if(!(n>0)){sm('수량을 1 이상 입력하세요.');return}
   await sOpen(sSel.sym,sSel.name);if(!sSel)return;const sym=sSel.sym,h=stk[sym]||{q:0,c:0,n:sSel.name};h.n=sSel.name;
   if(dir>0){const cost=Math.ceil(sSel.p*n);if(cost>pc){sm('크레딧이 부족해요. 필요 '+cost.toLocaleString('ko-KR'));return}pc-=cost;h.q+=n;h.c+=cost;stk[sym]=h;sm(h.n+' '+n+'주 매수 (-'+cost+')')}
@@ -933,10 +952,10 @@ async function spf(){const syms=Object.keys(stk).filter(okCode);$('sprof').textC
 $('g-online').insertAdjacentHTML('beforebegin','<div class="table game" id="g-stock"><h1>가상 주식</h1><div class="name">크레딧 <span class="cr pcv"></span> · 100원 = 1크레딧 · 한국·미국 주식 (미국은 실시간 환율 적용)</div>'+
   '<div class="ctl" style="margin:10px 0"><select id="smk" aria-label="시장"><option value="kr">한국</option><option value="us">미국</option></select><input id="sq" placeholder="종목명 또는 코드 (예: 삼성전자, apple)" style="flex:1;width:auto;max-width:320px" aria-label="종목 검색"><button id="sbtn">검색</button></div>'+
   '<div class="ctl">'+[['005930','삼성전자'],['000660','SK하이닉스'],['373220','LG에너지솔루션'],['207940','삼성바이오로직스'],['005380','현대차'],['035420','NAVER'],['035720','카카오'],['US:AAPL','애플'],['US:NVDA','엔비디아'],['US:TSLA','테슬라'],['US:MSFT','마이크로소프트'],['US:GOOGL','알파벳']].map(([c,n])=>'<button style="min-width:0;padding:5px 10px" onclick="sOpen(\''+c+'\',\''+n+'\')">'+n+'</button>').join('')+'</div>'+
-  '<ol class="rkl" id="sres" style="text-align:left"></ol><div id="ssel"></div><div class="msg" id="smsg"></div><h3>내 포트폴리오</h3><div class="pot" id="sprof"></div><ol class="rkl" id="spf" style="text-align:left"></ol></div>');
+  '<ol class="rkl" id="sres" style="text-align:left"></ol><div id="ssel"></div><div id="schart"></div><div class="msg" id="smsg"></div><h3>내 포트폴리오</h3><div class="pot" id="sprof"></div><ol class="rkl" id="spf" style="text-align:left"></ol></div>');
 $('sbtn').onclick=sSearch;$('sq').onkeydown=e=>{if(e.key=='Enter'&&!e.isComposing)sSearch()};
 document.querySelector('[data-g="stock"]').addEventListener('click',spf);
-TUTS.stock=[['가상 주식','실제 한국·미국 주식 시세로 크레딧을 걸고 사고팔아요. 100원 = 1크레딧이에요.'],['검색','회사 이름이나 종목 코드로 검색하고, 종목을 눌러 현재가를 확인하세요.'],['랭킹','팔아서 실현한 수익이 랭킹 보드의 주식 수익 탭에 올라가요.']];
+TUTS.stock=[['가상 주식','실제 한국·미국 주식 시세로 크레딧을 걸고 사고팔아요. 100원 = 1크레딧이에요.'],['검색','회사 이름이나 종목 코드로 검색하고, 종목을 눌러 현재가를 확인하세요.'],['그래프','종목을 열면 1개월·3개월·1년 주가 그래프가 나와요. 그래프 위를 짚으면 날짜별 가격을 볼 수 있어요.'],['랭킹','팔아서 실현한 수익이 랭킹 보드의 주식 수익 탭에 올라가요.']];
 RULESG.stock='<h2>가상 주식 룰</h2><ol><li>한국 주식은 네이버 증권, 미국 주식은 야후 파이낸스 시세에 실시간 원/달러 환율을 적용합니다(장 마감 시 마지막 가격). 100원 = 1크레딧</li><li>1주 단위로 거래하며, 매수는 올림·매도는 내림으로 크레딧을 계산합니다.</li><li>실현 손익 = 판 금액 − 평균 매입가 기준 원가</li><li>주식 수익 랭킹은 실현 손익 기준입니다.</li></ol>'+CL;
 sdraw();
 
@@ -959,24 +978,72 @@ function tdStart(){if(!me)return;const path=new Set();
 function tdWave(){const T=TD;if(!T||!T.run||T.waveOn||T.wave>=10)return;T.wave++;T.waveOn=true;T.left=6+T.wave*2;T.spawn=0}
 function tdLoop(now){const T=TD;if(!T||!T.run)return;if(!vis('td')){T.run=false;$('m-td').textContent='중단됐어요.';return}
   const dt=Math.min(.05,(now-T.last)/1000),L=T.L;T.last=now;
-  if(T.waveOn&&T.left>0&&(T.spawn-=dt)<=0){T.spawn=.8;T.left--;const hp=(20+T.wave*14)*[.8,1,1.3,1.7][L];T.en.push({seg:0,p:tdPx(TDW[0]),hp,max:hp,sp:(38+T.wave*2)*[.9,1,1.1,1.25][L]})}
+  if(T.waveOn&&T.left>0&&(T.spawn-=dt)<=0){T.spawn=.8;T.left--;const hp=(20+T.wave*14)*[.8,1,1.3,1.7][L];T.en.push({seg:0,w:T.wave,p:tdPx(TDW[0]),hp,max:hp,sp:(38+T.wave*2)*[.9,1,1.1,1.25][L]})}
   for(const e of T.en){let mv=e.sp*dt;while(mv>0&&e.seg<TDW.length-1){const tg=tdPx(TDW[e.seg+1]),dx=tg[0]-e.p[0],dy=tg[1]-e.p[1],d=Math.hypot(dx,dy);
       if(d<=mv){e.p=tg;e.seg++;mv-=d}else{e.p=[e.p[0]+dx/d*mv,e.p[1]+dy/d*mv];mv=0}}
     if(e.seg>=TDW.length-1&&!e.dead){e.dead=1;T.lives--;T.leak++}}
   for(const k in T.tw){const t=T.tw[k];if((t.cd-=dt)>0)continue;const c=tdPx(k.split(',').map(Number)),r=80+t.l*15;let b=null;
     for(const e of T.en)if(!e.dead&&Math.hypot(e.p[0]-c[0],e.p[1]-c[1])<=r&&(!b||e.seg>b.seg))b=e;
-    if(b){b.hp-=8+t.l*7;t.cd=.6;T.shots.push({a:c,b:b.p.slice(),t:.08});if(b.hp<=0){b.dead=1;T.gold+=7}}}
+    if(b){b.hp-=8+t.l*7;b.ht=performance.now();t.cd=.6;T.shots.push({a:c,b:b.p.slice(),t:.08,l:t.l});if(b.hp<=0){b.dead=1;T.gold+=7}}}
   T.en=T.en.filter(e=>!e.dead);T.shots=T.shots.filter(x=>(x.t-=dt)>0);
   if(T.lives<=0)return tdEnd(false);
   if(T.waveOn&&!T.left&&!T.en.length){T.waveOn=false;T.gold+=20+T.wave*3;if(T.wave>=10)return tdEnd(true)}
   tdDraw();requestAnimationFrame(tdLoop)}
-function tdDraw(){const T=TD,c=$('cv-td').getContext('2d');c.fillStyle='#1d2a17';c.fillRect(0,0,360,520);c.fillStyle='#8a6a3a';
-  T.path.forEach(k=>{const[x,y]=k.split(',').map(Number);c.fillRect(x*40,y*40,40,40)});c.textAlign='center';
-  for(const k in T.tw){const[x,y]=k.split(',').map(Number),l=T.tw[k].l;c.fillStyle=['#9aa6b4','#4f9be6','#e0a82e','#c0304a','#7a3cff'][l-1];
-    c.beginPath();c.arc(x*40+20,y*40+20,10+l*1.5,0,7);c.fill();c.fillStyle='#fff';c.font='bold 12px sans-serif';c.fillText(l,x*40+20,y*40+24)}
-  for(const e of T.en){c.fillStyle='#e0473c';c.beginPath();c.arc(e.p[0],e.p[1],9,0,7);c.fill();c.fillStyle='#000';c.fillRect(e.p[0]-12,e.p[1]-17,24,4);c.fillStyle='#3fa34d';c.fillRect(e.p[0]-12,e.p[1]-17,24*Math.max(0,e.hp)/e.max,4)}
-  c.strokeStyle='#ffd66b';c.lineWidth=2;T.shots.forEach(x=>{c.beginPath();c.moveTo(x.a[0],x.a[1]);c.lineTo(x.b[0],x.b[1]);c.stroke()});
-  c.fillStyle='#f3e6cf';c.font='14px sans-serif';c.textAlign='left';c.fillText('웨이브 '+T.wave+'/10   골드 '+T.gold+'   목숨 '+T.lives,8,24)}
+const TDC=['#6fcf7a','#5aa9ff','#f0b43c','#e5484d','#a66bff'];let tdBgC=null;
+const tdH=(x,y)=>{const n=Math.sin(x*127.1+y*311.7)*43758.5453;return n-Math.floor(n)};
+function tdPath(){const p=new Set();for(let k=0;k<TDW.length-1;k++){let[x,y]=TDW[k];const[x2,y2]=TDW[k+1];while(x!=x2||y!=y2){p.add(x+','+y);x+=Math.sign(x2-x);y+=Math.sign(y2-y)}p.add(x2+','+y2)}return p}
+function tdBg(){if(tdBgC)return tdBgC;const cv=document.createElement('canvas');cv.width=360;cv.height=520;const c=cv.getContext('2d');
+  for(let y=0;y<13;y++)for(let x=0;x<9;x++){c.fillStyle=(x+y)%2?'#1b3b31':'#1f4237';c.fillRect(x*40,y*40,40,40);const h=tdH(x,y);
+    if(h>.55){c.strokeStyle='#2f6a4a';c.lineWidth=1.5;for(let i=0;i<3;i++){const gx=x*40+8+tdH(x+i,y)*24,gy=y*40+12+tdH(y+i,x)*20;c.beginPath();c.moveTo(gx,gy);c.lineTo(gx-2,gy-6);c.moveTo(gx,gy);c.lineTo(gx+2,gy-5);c.stroke()}}
+    if(h>.92){c.fillStyle=h>.96?'#e8c15a':'#e07a9a';c.beginPath();c.arc(x*40+12+h*10,y*40+26,2.6,0,7);c.fill()}
+    else if(h<.06){c.fillStyle='#4a6a60';c.beginPath();c.ellipse(x*40+22,y*40+26,6,4,0,0,7);c.fill()}}
+  const P=TDW.map(tdPx);c.lineCap='round';c.lineJoin='round';
+  const line=(w,col)=>{c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(-20,P[0][1]);P.forEach(p=>c.lineTo(p[0],p[1]));c.stroke()};
+  line(40,'#7a6540');line(34,'#c4ad7c');line(18,'rgba(222,203,160,.55)');
+  c.fillStyle='#a89265';for(let i=0;i<70;i++){const k=i/70*(P.length-1),a=Math.floor(k),b=Math.min(P.length-1,a+1),f=k-a;
+    c.beginPath();c.arc(P[a][0]+(P[b][0]-P[a][0])*f+(tdH(i,3)-.5)*24,P[a][1]+(P[b][1]-P[a][1])*f+(tdH(3,i)-.5)*24,1.4,0,7);c.fill()}
+  [[2,44],[2,66]].forEach(([x,y])=>{c.fillStyle='#55646e';c.fillRect(x,y,12,12);c.fillStyle='#7d8e99';c.fillRect(x,y,12,4)});
+  c.fillStyle='#8d9aa6';c.fillRect(150,488,60,32);c.fillStyle='#a9b6c0';[150,166,182,198].forEach(x=>c.fillRect(x,481,12,8));
+  c.fillStyle='#3b2a1a';c.beginPath();c.arc(180,520,9,Math.PI,0);c.fill();c.fillStyle='#5c6770';c.fillRect(150,500,60,2);
+  c.strokeStyle='#4a3a2a';c.lineWidth=2;c.beginPath();c.moveTo(180,481);c.lineTo(180,466);c.stroke();c.fillStyle='#e5484d';c.beginPath();c.moveTo(180,466);c.lineTo(194,470);c.lineTo(180,474);c.fill();
+  return tdBgC=cv}
+function tdTower(c,cx,cy,l,fl){const col=TDC[l-1],y=cy-(fl?2:0);
+  c.fillStyle='#22313a';c.beginPath();c.ellipse(cx,cy+11,15,7,0,0,7);c.fill();c.fillStyle='#4a5e66';c.beginPath();c.ellipse(cx,cy+9,15,7,0,0,7);c.fill();
+  c.fillStyle=col;c.beginPath();c.moveTo(cx-10,cy+8);c.lineTo(cx-7,y-4);c.lineTo(cx+7,y-4);c.lineTo(cx+10,cy+8);c.closePath();c.fill();
+  c.fillStyle='rgba(0,0,0,.18)';c.fillRect(cx-9,cy+1,18,3);
+  c.fillStyle='#f2d6b0';c.beginPath();c.arc(cx,y-9,6,0,7);c.fill();
+  c.fillStyle='#222';c.fillRect(cx-3,y-10,1.8,2.4);c.fillRect(cx+1.4,y-10,1.8,2.4);
+  if(l==1){c.fillStyle='#3f9a4b';c.beginPath();c.arc(cx,y-10,7,Math.PI,0);c.fill();c.strokeStyle='#7a4a22';c.lineWidth=2;c.beginPath();c.arc(cx+11,y,8,-1.2,1.2);c.stroke()}
+  else if(l==2){c.fillStyle='#2f6fc4';c.beginPath();c.arc(cx,y-10,7,Math.PI,0);c.fill();c.strokeStyle='#fff';c.lineWidth=1.5;c.beginPath();c.moveTo(cx+5,y-14);c.lineTo(cx+11,y-20);c.stroke();c.fillStyle='#4a3320';c.fillRect(cx+4,y,14,3)}
+  else if(l==3){c.fillStyle='#c98f1d';c.beginPath();c.arc(cx,y-10,7,Math.PI,0);c.fill();c.fillRect(cx-1,y-10,2,6);c.fillStyle='#2b2f33';c.fillRect(cx+5,y-3,13,6);c.fillStyle='#000';c.fillRect(cx+16,y-3,2,6)}
+  else if(l==4){c.fillStyle='#a3262c';c.beginPath();c.moveTo(cx-9,y-13);c.lineTo(cx,y-29);c.lineTo(cx+9,y-13);c.closePath();c.fill();c.fillRect(cx-11,y-14,22,3);
+    c.fillStyle='#ffb0a0';c.beginPath();c.arc(cx+13,y-4,4,0,7);c.fill()}
+  else{c.fillStyle='#f0c24a';c.beginPath();c.moveTo(cx-7,y-13);c.lineTo(cx-7,y-22);c.lineTo(cx-3,y-17);c.lineTo(cx,y-24);c.lineTo(cx+3,y-17);c.lineTo(cx+7,y-22);c.lineTo(cx+7,y-13);c.closePath();c.fill();
+    c.fillStyle='#d9b8ff';c.beginPath();c.arc(cx+13,y-4,4.5,0,7);c.fill();c.strokeStyle='#a66bff88';c.lineWidth=3;c.stroke()}
+  c.fillStyle='#ffd66b';for(let i=0;i<l;i++)c.fillRect(cx-l*3+i*6+1,cy+13,4,3)}
+function tdEnemy(c,e,now){const x=e.p[0],w=e.w||1,k=w<3?0:w<5?1:w<7?2:w<9?3:4,y=e.p[1]+Math.sin(now/110+x*.1+e.p[1]*.1)*1.6;
+  c.fillStyle='#0007';c.beginPath();c.ellipse(x,e.p[1]+9,8,3,0,0,7);c.fill();
+  const eye=(dx,col,r)=>{c.fillStyle=col;c.beginPath();c.arc(x+dx,y-1,r,0,7);c.fill()};
+  if(k==0){c.fillStyle='#62d26f';c.beginPath();c.ellipse(x,y+1,10,8,0,0,7);c.fill();c.fillStyle='#ffffff66';c.beginPath();c.ellipse(x-4,y-4,3,2,0,0,7);c.fill();eye(-3.5,'#fff',2.6);eye(3.5,'#fff',2.6);eye(-3,'#111',1.3);eye(4,'#111',1.3)}
+  else if(k==1){c.fillStyle='#7bb24a';c.beginPath();c.moveTo(x-8,y-2);c.lineTo(x-16,y-7);c.lineTo(x-8,y-6);c.fill();c.beginPath();c.moveTo(x+8,y-2);c.lineTo(x+16,y-7);c.lineTo(x+8,y-6);c.fill();
+    c.beginPath();c.arc(x,y,9,0,7);c.fill();eye(-3.5,'#ffe45c',2.4);eye(3.5,'#ffe45c',2.4);eye(-3.5,'#111',1);eye(3.5,'#111',1);c.strokeStyle='#2c4a18';c.lineWidth=1.5;c.beginPath();c.moveTo(x-3,y+5);c.lineTo(x+3,y+5);c.stroke()}
+  else if(k==2){c.fillStyle='#e9e6da';c.beginPath();c.arc(x,y-1,9,0,7);c.fill();c.fillRect(x-5,y+5,10,5);c.fillStyle='#222';c.beginPath();c.arc(x-3.5,y-1,2.4,0,7);c.arc(x+3.5,y-1,2.4,0,7);c.fill();c.fillRect(x-.8,y+3,1.6,3);c.fillRect(x-3,y+7,1,3);c.fillRect(x+2,y+7,1,3)}
+  else if(k==3){c.fillStyle='rgba(190,220,255,.92)';c.beginPath();c.arc(x,y-1,9,Math.PI,0);c.lineTo(x+9,y+9);c.lineTo(x+4.5,y+6);c.lineTo(x,y+9);c.lineTo(x-4.5,y+6);c.lineTo(x-9,y+9);c.closePath();c.fill();eye(-3.5,'#223',2.2);eye(3.5,'#223',2.2)}
+  else{c.fillStyle='#2b1418';c.beginPath();c.moveTo(x-8,y-5);c.lineTo(x-12,y-15);c.lineTo(x-3,y-8);c.fill();c.beginPath();c.moveTo(x+8,y-5);c.lineTo(x+12,y-15);c.lineTo(x+3,y-8);c.fill();
+    c.fillStyle='#c8363c';c.beginPath();c.arc(x,y,11,0,7);c.fill();eye(-4,'#ffd23c',2.8);eye(4,'#ffd23c',2.8);eye(-4,'#111',1.1);eye(4,'#111',1.1);c.fillStyle='#fff';c.fillRect(x-4,y+5,2,3);c.fillRect(x+2,y+5,2,3)}
+  if(e.ht&&now-e.ht<90){c.fillStyle='#ffffffaa';c.beginPath();c.arc(x,y,11,0,7);c.fill()}
+  const r=Math.max(0,e.hp)/e.max;c.fillStyle='#000b';c.fillRect(x-12,y-21,24,5);c.fillStyle=r>.5?'#4cc46a':r>.25?'#e3a53b':'#e5484d';c.fillRect(x-11,y-20,22*r,3)}
+function tdDraw(T){T=T||TD;const c=$('cv-td').getContext('2d'),now=performance.now();c.drawImage(tdBg(),0,0);
+  for(const k in T.tw){const[x,y]=k.split(',').map(Number);tdTower(c,x*40+20,y*40+20,T.tw[k].l,T.tw[k].cd>.45)}
+  for(const e of T.en)tdEnemy(c,e,now);
+  T.shots.forEach(s=>{const col=TDC[(s.l||1)-1];c.strokeStyle=col;c.lineWidth=3;c.lineCap='round';c.beginPath();c.moveTo(s.a[0],s.a[1]-8);c.lineTo(s.b[0],s.b[1]);c.stroke();c.fillStyle='#fff';c.beginPath();c.arc(s.b[0],s.b[1],4,0,7);c.fill()});
+  c.fillStyle='rgba(11,22,27,.8)';c.strokeStyle='#2b4450';c.lineWidth=1;c.beginPath();c.roundRect(6,6,348,28,8);c.fill();c.stroke();
+  c.textBaseline='middle';c.textAlign='left';c.font='bold 13px "IBM Plex Sans KR",sans-serif';
+  c.fillStyle='#e8e4d9';c.fillText('웨이브 '+T.wave+'/10',16,20);
+  c.fillStyle='#e3a53b';c.beginPath();c.arc(150,20,6,0,7);c.fill();c.fillStyle='#f6cd6b';c.beginPath();c.arc(150,20,3,0,7);c.fill();c.fillStyle='#e8e4d9';c.fillText(T.gold,162,20);
+  c.fillStyle='#e5484d';c.font='15px sans-serif';c.fillText('♥',250,20);c.font='bold 13px "IBM Plex Sans KR",sans-serif';c.fillStyle='#e8e4d9';c.fillText(T.lives,268,20);c.textBaseline='alphabetic'}
+function tdPreview(){if(TD||!$('cv-td'))return;tdDraw({tw:{},en:[],shots:[],wave:0,gold:120,lives:12})}
+setTimeout(tdPreview,0);document.querySelector('[data-g="td"]').addEventListener('click',()=>setTimeout(tdPreview,0));
 function tdEnd(win){const T=TD;T.run=false;tdDraw();$('m-td').textContent=win?'클리어!':'목숨을 모두 잃었어요.';
   spResult('td',T.L,win,Math.min(20,T.lives*2)+(T.leak?0:10),'남은 목숨 '+T.lives+(T.leak?'':' · 무손실')+' 클리어')}
 /* ===== 리듬게임 공통: 곡 데이터·가로 화면 ===== */
@@ -1131,7 +1198,8 @@ const TTL=[
   TT('regular','Regular','#a9c7ff','출석 보너스 7번 받기',()=>[TST.ab||0,7]),
   TT('ascended','Ascended','#c9a2ff','아무 게임에서 마스터 티어(4000 ril) 도달',()=>[Math.min(tmaxRil(),4000),4000]),
   TT('voidwalker','VoidWalker','#ff4fd8','아무 게임에서 보이드(마스터 중 상위 3명) 달성',()=>[tvoid()?1:0,1]),
-  TT('allrounder','AllRounder','#b0e0ff','8개 게임 모두에서 승리 경험',()=>[TG.filter(g=>((TST.gw||{})[g]||0)>0).length,8])
+  TT('allrounder','AllRounder','#b0e0ff','8개 게임 모두에서 승리 경험',()=>[TG.filter(g=>((TST.gw||{})[g]||0)>0).length,8]),
+  {...TT('adminslayer','AdminSlayer','#ff4d4d','온라인 대결에서 관리자(admin·Teacher)를 꺾기',()=>[tfl('slayer'),1]),cls:'holo4'}
 ];
 const SPL=[{id:'admin',n:'admin',c:'#ffffff',cls:'holo',d:'관리자 로그인에 성공하면 자동으로 받는 칭호',sp:1},
   {id:'adminfriend',n:'AdminFriend',c:'#7fffd4',cls:'holo2',d:'관리자가 직접 주는 칭호',sp:1},
@@ -1153,6 +1221,7 @@ async function tFlush(){if(!tDirty||!tOK||!me||!tReady)return;tDirty=false;
 function tFlag(k){if(!me)return;TST.f=TST.f||{};if(!TST.f[k]){TST.f[k]=1;tSaveSoon();tCheck()}}
 function tAdd(k,n){if(!me)return;TST[k]=(TST[k]||0)+n;tSaveSoon();tCheck()}
 function tMax(k,v){if(!me)return;if(v>(TST[k]||0)){TST[k]=v;tSaveSoon();tCheck()}}
+const isAdm=n=>/(^|,)(admin|teacher)(,|$)/.test(String((TMAP[n]||{}).sp||''));
 function tEv(e){if(!me)return;const g=e.g;
   if(e.win){TST.w=(TST.w||0)+1;TST.s=(TST.s||0)+1;TST.ms=Math.max(TST.ms||0,TST.s);TST.gw=TST.gw||{};TST.gw[g]=(TST.gw[g]||0)+1;
     if(typeof e.lvl=='number'&&e.lvl>=0){TST.b=TST.b||{};TST.b[g]=(TST.b[g]||0)|(1<<e.lvl)}
@@ -1160,6 +1229,7 @@ function tEv(e){if(!me)return;const g=e.g;
     if(g=='holdem'&&e.cat>=0)TST.hb=(TST.hb||0)|(1<<e.cat);
     const lb=String(e.label||(e.how&&e.how[1])||''),bn=e.how?+e.how[0]||0:0;TST.f=TST.f||{};
     const ff=k=>{TST.f[k]=1};
+    if(e.opp&&!isAdm(myName)&&e.opp.some(isAdm))ff('slayer');
     if(g=='omok'&&bn>=15)ff('sniper');if(g=='chess'&&bn>=15)ff('blitzmate');
     if(lb.includes('FULL COMBO'))ff('fullcombo');if(lb.includes('노미스'))ff('nomiss');if(lb.includes('무손실'))ff('untouchable');
     if(g=='roulette'&&lb.includes('회전 없이'))ff('ironnerves')}
