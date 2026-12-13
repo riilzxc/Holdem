@@ -104,6 +104,7 @@ select{width:auto!important}
   .menu{left:auto;right:8px;transform:none}
   body{padding-bottom:16px}
 }
+.cv:focus{outline:none}
 .cvw{position:relative;max-width:min(100%,720px);margin:6px auto}.cvl{max-width:none;width:100%;height:auto;aspect-ratio:16/9}
 .rot{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#000d;color:#fff;font-weight:700;font-size:1.15rem;border-radius:10px;text-align:center;padding:12px}.rot[hidden]{display:none}
 .sgl{max-width:100%}
@@ -1128,7 +1129,7 @@ async function rhStart(){if(!me)return;if(mobPortrait()){toast('화면을 가로
   if(!SONGS){$('m-rhythm').textContent='곡 목록을 불러오는 중이에요.';loadSongs();return}rhStop();const L=DF.rhythm,sg=SONGS[SELG.rhythm];$('m-rhythm').textContent='영상을 불러오는 중…';
   try{await ytStart('rhythm',sg)}catch(e){$('m-rhythm').textContent=e.message||'영상을 불러오지 못했어요.';return}
   RH={k:'rhythm',L,sg,yo:ytOff(sg),notes:laneChart(sg,L).map(n=>({...n,done:0,h:0})),dn:[0,0,0,0],end:sg.dur+.8,sp:[300,360,430,500][L],j:[0,0,0,0],score:0,combo:0,max:0,fx:[-9,-9,-9,-9],last:'',lt:-9,run:true};
-  $('m-rhythm').textContent='♪ '+sg.title;requestAnimationFrame(rhLoop)}
+  $('m-rhythm').textContent='♪ '+sg.title;kbFocus('rhythm');requestAnimationFrame(rhLoop)}
 function rhJudge(R,k,now){R.j[k]++;R.combo++;R.max=Math.max(R.max,R.combo);R.score+=[300,200,100][k];R.last=['PERFECT','GREAT','GOOD'][k];R.lt=now}
 function rhMiss(R,now,n){R.j[3]+=n||1;R.combo=0;R.last='MISS';R.lt=now}
 function rhHit(ln){const R=RH;if(!R||!R.run)return;R.dn[ln]++;const now=clk(R);R.fx[ln]=now;let b=null;
@@ -1162,7 +1163,7 @@ async function obStart(){if(!me)return;if(mobPortrait()){toast('화면을 가로
   try{await ytStart('orbit',sg)}catch(e){$('m-orbit').textContent=e.message||'영상을 불러오지 못했어요.';return}
   const ch=orbitChart(sg,L),N=ch.t.length-1;
   ORB={k:'orbit',L,sg,yo:ytOff(sg),ch,N,i:0,a0:180,miss:0,left:Math.max(5,Math.round(N*[.2,.15,.1,.06][L])),perf:0,hits:0,win:[.12,.1,.085,.07][L],run:true,fl:-9};
-  $('m-orbit').textContent='♪ '+sg.title+' · 도는 행성이 다음 타일에 닿을 때 누르세요!';requestAnimationFrame(obLoop)}
+  $('m-orbit').textContent='♪ '+sg.title+' · 도는 행성이 다음 타일에 닿을 때 누르세요!';kbFocus('orbit');requestAnimationFrame(obLoop)}
 function obAdv(){const O=ORB;O.i++;if(O.i>=O.N)return obEnd(true);O.a0=(O.ch.dirs[O.i]+180)%360}
 function obTap(){const O=ORB;if(!O||!O.run)return;const now=clk(O),e=Math.abs(now-O.ch.t[O.i+1]);if(e>O.win)return;O.hits++;if(e<=O.win/2)O.perf++;O.fl=now;obAdv()}
 function obLoop(){const O=ORB;if(!O||!O.run)return;if(!vis('orbit'))return obStop('중단됐어요.');const now=clk(O),ch=O.ch;
@@ -1189,11 +1190,17 @@ const RPT={};
 $('cv-rhythm').addEventListener('pointerdown',e=>{e.preventDefault();const cv=e.currentTarget,r=cv.getBoundingClientRect(),ln=Math.max(0,Math.min(3,Math.floor(((e.clientX-r.left)/r.width*640-100)/110)));
   try{cv.setPointerCapture(e.pointerId)}catch(err){}RPT[e.pointerId]=ln;rhHit(ln)});
 ['pointerup','pointercancel','lostpointercapture'].forEach(t=>$('cv-rhythm').addEventListener(t,e=>{if(e.pointerId in RPT){rhUp(RPT[e.pointerId]);delete RPT[e.pointerId]}}));
-document.addEventListener('keyup',e=>{const i='dfjk'.indexOf((e.key||'').toLowerCase());if(i>=0)rhUp(i)});
+/* 키 입력: 한글 입력 상태에서도 되도록 글자(e.key) 대신 키 위치(e.code)로 판단 */
+const RKC=['KeyD','KeyF','KeyJ','KeyK'],rkIdx=e=>{const i=RKC.indexOf(e.code);return i>=0?i:'dfjk'.indexOf((e.key||'').toLowerCase())};
+document.addEventListener('keyup',e=>{const i=rkIdx(e);if(i>=0)rhUp(i)});
+/* 유튜브 영상을 클릭하면 키보드 입력이 영상 안으로 들어가서 게임이 못 받음 → 게임 중엔 화면(캔버스)으로 다시 가져옴 */
+function kbFocus(g){const cv=$('cv-'+g);if(!cv)return;if(!cv.hasAttribute('tabindex'))cv.tabIndex=0;try{cv.focus({preventScroll:true})}catch(e){}}
+addEventListener('blur',()=>setTimeout(()=>{const a=document.activeElement;if(!a||a.tagName!='IFRAME')return;
+  if(RH&&RH.run&&vis('rhythm'))kbFocus('rhythm');else if(ORB&&ORB.run&&vis('orbit'))kbFocus('orbit')},0));
 $('cv-orbit').addEventListener('pointerdown',e=>{e.preventDefault();obTap()});
 document.addEventListener('keydown',e=>{if(e.repeat||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
-  if(RH&&RH.run&&vis('rhythm')){const i='dfjk'.indexOf(e.key.toLowerCase());if(i>=0){e.preventDefault();rhHit(i)}}
-  if(ORB&&ORB.run&&vis('orbit')&&(e.key==' '||e.key=='Enter')){e.preventDefault();obTap()}});
+  if(RH&&RH.run&&vis('rhythm')){const i=rkIdx(e);if(i>=0){e.preventDefault();rhHit(i)}}
+  if(ORB&&ORB.run&&vis('orbit')&&(e.code=='Space'||e.code=='Enter'||e.code=='NumpadEnter'||e.key==' '||e.key=='Enter')){e.preventDefault();obTap()}});
 Object.assign(GN,{td:'타워 디펜스',rhythm:'리듬 라인',orbit:'궤도 리듬'});Object.assign(DF,{td:0,rhythm:0,orbit:0});
 ['td','rhythm','orbit'].forEach(dfdraw);RKT.splice(RKT.length-2,0,['td','타워 디펜스'],['rhythm','리듬 라인'],['orbit','궤도 리듬']);
 TUTS.td=[['타워 디펜스','길을 따라오는 적이 끝에 닿지 못하게 막으세요. 10웨이브를 버티면 클리어!'],['타워','빈 풀밭을 누르면 타워(50골드), 타워를 누르면 업그레이드(최대 5레벨)예요.'],['웨이브','준비되면 다음 웨이브를 눌러요. 적을 잡거나 웨이브를 넘기면 골드를 받아요.']];
